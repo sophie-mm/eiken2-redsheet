@@ -1,0 +1,726 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="icon-192.png" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#9dd6f3" />
+    <title>英検2級・赤シート</title>
+    <style>
+      * { box-sizing: border-box; }
+      :root {
+        --bg: #ffffff;
+        --bar: #f4f6f1;
+        --ink: #1c1e1a;
+        --sub: #5c6257;
+        --line: #e3e6de;
+        --zebra: #fafbf8;
+        --ja: #d4000f;
+        --green: #2b7fb8;
+        --green-deep: #1f6391;
+        --green-tint: #e8f4fc;
+        --btn: #ffffff;
+        --btn-line: #c9d2bd;
+        --sheet-a: rgba(235, 0, 20, 0.30);
+        --sheet-b: rgba(235, 0, 20, 0.20);
+        --sheet-edge: rgba(190, 0, 14, 0.60);
+        --handle: #c80010;
+        --shadow: rgba(60, 20, 20, 0.25);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #17191d;
+          --bar: #1e2126;
+          --ink: #f0f1ee;
+          --sub: #a8aea2;
+          --line: #2c3038;
+          --zebra: #1b1e23;
+          --ja: #ff6a6a;
+          --green: #9dd6f3;
+          --green-deep: #bfe4f9;
+          --green-tint: #26331c;
+          --btn: #23272e;
+          --btn-line: #3d4a35;
+          --sheet-a: rgba(235, 0, 20, 0.34);
+          --sheet-b: rgba(235, 0, 20, 0.24);
+          --sheet-edge: rgba(255, 90, 90, 0.65);
+          --handle: #d81a28;
+          --shadow: rgba(0, 0, 0, 0.5);
+        }
+      }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        height: 100dvh;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN",
+          "Hiragino Sans", "Yu Gothic UI", "Yu Gothic", Meiryo, sans-serif;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      button { font: inherit; cursor: pointer; }
+      button:disabled { cursor: default; opacity: 0.42; }
+
+      /* ---------- toolbar ---------- */
+      .toolbar {
+        background: var(--bar);
+        border-bottom: 1px solid var(--line);
+        padding: 10px 16px 9px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .trow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+      .tab {
+        min-height: 38px;
+        padding: 6px 14px;
+        border-radius: 999px;
+        border: 1.5px solid var(--btn-line);
+        background: var(--btn);
+        color: var(--ink);
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .tab .n { font-size: 12.5px; font-weight: 500; color: var(--sub); margin-left: 5px; }
+      .tab.active { background: var(--green); border-color: var(--green); color: #fff; }
+      .tab.active .n { color: rgba(255,255,255,0.85); }
+      @media (prefers-color-scheme: dark) {
+        .tab.active { color: #16210d; }
+        .tab.active .n { color: rgba(22,33,13,0.75); }
+      }
+      .block-wrap { display: flex; align-items: center; gap: 6px; }
+      .block-wrap label { font-size: 14px; font-weight: 600; color: var(--sub); white-space: nowrap; }
+      .block-select {
+        min-height: 38px;
+        padding: 6px 10px;
+        border-radius: 999px;
+        border: 1.5px solid var(--btn-line);
+        background: var(--btn);
+        color: var(--ink);
+        font: inherit;
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .spacer { flex: 1; }
+      .sheet-toggle {
+        min-height: 38px;
+        padding: 6px 16px;
+        border-radius: 999px;
+        border: 1.5px solid var(--handle);
+        background: var(--btn);
+        color: var(--handle);
+        font-size: 15px;
+        font-weight: 700;
+      }
+      .sheet-toggle.on { background: var(--handle); color: #fff; }
+      .counts { font-size: 14px; color: var(--sub); white-space: nowrap; }
+      .counts b { color: var(--ink); font-size: 15px; }
+      .act {
+        min-height: 38px;
+        padding: 6px 14px;
+        border-radius: 10px;
+        border: 1.5px solid var(--green);
+        background: var(--btn);
+        color: var(--green-deep);
+        font-size: 14.5px;
+        font-weight: 700;
+      }
+      .act.primary { background: var(--green); color: #fff; }
+      @media (prefers-color-scheme: dark) { .act.primary { color: #16210d; } }
+      .act.plain { border-color: var(--btn-line); color: var(--sub); font-weight: 600; }
+      .act.danger { border-color: var(--handle); color: var(--handle); }
+      .status { font-size: 13.5px; color: var(--sub); }
+      .status b { color: var(--green-deep); }
+      .note { font-size: 12px; color: var(--sub); }
+
+      /* ---------- list ---------- */
+      .list-wrap { flex: 1; position: relative; min-height: 0; }
+      .scroller {
+        position: absolute; inset: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+      }
+      .content { position: relative; }
+      .row {
+        display: grid;
+        grid-template-columns: 54px 46px minmax(170px, 300px) 1fr;
+        align-items: center;
+        column-gap: 10px;
+        min-height: 43px;
+        padding: 7px 18px 7px 10px;
+        border-bottom: 1px solid var(--line);
+        cursor: pointer;
+      }
+      .row:nth-child(even) { background: var(--zebra); }
+      .row.checked { background: var(--green-tint); }
+      .row input[type="checkbox"] {
+        width: 23px; height: 23px;
+        margin: 0 auto;
+        accent-color: var(--green);
+        cursor: pointer;
+      }
+      .no {
+        font-size: 13.5px; color: var(--sub); text-align: right;
+        font-variant-numeric: tabular-nums; white-space: nowrap;
+      }
+      .en { font-size: 17px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+      .ja {
+        font-size: 15.5px; line-height: 1.45;
+        color: var(--ja);
+        transition: opacity 0.12s linear;
+      }
+      .row.hide-ja .ja { opacity: 0; }
+      .empty {
+        padding: 48px 20px;
+        text-align: center;
+        color: var(--sub);
+        font-size: 15px;
+        line-height: 1.8;
+      }
+
+      /* ---------- red sheet ---------- */
+      .sheet {
+        position: absolute;
+        left: 0; right: 0;
+        z-index: 5;
+        display: none;
+        pointer-events: none;
+        background: linear-gradient(180deg, var(--sheet-a), var(--sheet-b) 55%, var(--sheet-a));
+        border-top: 2px solid var(--sheet-edge);
+        border-bottom: 2px solid var(--sheet-edge);
+        box-shadow: 0 3px 14px var(--shadow);
+      }
+      .sheet.on { display: block; }
+      .handle {
+        position: absolute;
+        right: 14px;
+        top: 50%;
+        transform: translateY(-50%);
+        pointer-events: auto;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        background: var(--handle);
+        color: #fff;
+        border-radius: 999px;
+        width: 42px;
+        padding: 18px 0;
+        text-align: center;
+        writing-mode: vertical-rl;
+        white-space: nowrap;
+        letter-spacing: 0.22em;
+        font-size: 14px;
+        font-weight: 700;
+        line-height: 1;
+        cursor: grab;
+        box-shadow: 0 2px 8px var(--shadow);
+      }
+      .handle:active { cursor: grabbing; }
+      .handle:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
+      .resize {
+        position: absolute;
+        left: 0; right: 0;
+        bottom: -9px;
+        height: 18px;
+        pointer-events: auto;
+        touch-action: none;
+        cursor: ns-resize;
+      }
+      .resize::after {
+        content: "";
+        position: absolute;
+        left: 50%; top: 50%;
+        transform: translate(-50%, -50%);
+        width: 58px; height: 6px;
+        border-radius: 999px;
+        background: var(--sheet-edge);
+      }
+
+      @media (max-width: 640px) {
+        .toolbar { padding: 8px 10px; }
+        .row { grid-template-columns: 44px 42px minmax(118px, 40%) 1fr; padding-right: 52px; }
+        .no { font-size: 12.5px; }
+        .en { font-size: 15.5px; }
+        .ja { font-size: 14.5px; }
+        .tab { padding: 6px 10px; font-size: 14px; }
+        .act { padding: 6px 10px; font-size: 13.5px; }
+        .handle { right: 8px; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="toolbar">
+      <div class="trow">
+        <nav class="tabs" id="tabs" aria-label="カテゴリ"></nav>
+        <div class="block-wrap">
+          <label for="blockSelect">範囲</label>
+          <select class="block-select" id="blockSelect" aria-label="範囲（1000個ずつ）"></select>
+        </div>
+        <div class="spacer"></div>
+        <button class="sheet-toggle" id="sheetToggle" aria-pressed="false">赤シート OFF</button>
+      </div>
+      <div class="trow">
+        <span class="counts" id="counts"></span>
+        <button class="act primary" id="keepChecked">チェックしたものだけ残す</button>
+        <button class="act primary" id="keepUnchecked">していないものだけ残す</button>
+        <button class="act" id="showAll">全部戻す</button>
+        <span id="clearArea">
+          <button class="act plain" id="clearChecks">この範囲のチェックを全部外す</button>
+        </span>
+        <div class="spacer"></div>
+        <span class="status" id="status"></span>
+        <span class="note">個人学習用 ver1</span>
+      </div>
+    </header>
+
+    <div class="list-wrap" id="listWrap">
+      <div class="scroller" id="scroller">
+        <div class="content" id="content"></div>
+      </div>
+      <div class="sheet" id="sheet">
+        <div class="handle" id="handle" tabindex="0" role="slider" aria-label="シートを動かす（上下キーでも動きます）">シートを動かす</div>
+        <div class="resize" id="resize" aria-hidden="true"></div>
+      </div>
+    </div>
+
+    <script>
+      "use strict";
+      var DATA = {"categories":[{"key":"語彙対策","label":"語彙対策","items":[["portable","(形)携帯できる、持ち運びできる"],["be accustomed to","〜に慣れている"],["at a distance","離れたところに、距離を置いて"],["be capable of","〜できる能力がある"],["commonly","(副)一般に、よく、普通に"],["deal","(vi.)扱う、取引する、(名)取引、量"],["do away with","(句動)廃止する、取り除く"],["disturb","(vt.)邪魔する、かき乱す、不安にさせる"],["foundation","(名)基礎、土台、財団、設立"],["humanity","(名)人類、人間性、人道"],["in other words","(前句)言い換えれば、つまり"],["inform","(vt.)知らせる、通知する"],["innocently","(副)無邪気に、罪なく、何気なく"],["label","(名)ラベル、表示、(vt.)ラベルを貼る、〜とみなす"],["live on","(句動)〜を常食として生きる、〜で生計を立てる"],["luckily","(副)幸運にも"],["murder","(名)殺人、(vt.)殺害する"],["navigate","(vt./vi.)航行する、進路を決める、案内する"],["occasion","(名)場合、機会、行事"],["poverty","(名)貧困"],["prove","(vt./vi.)証明する、〜だと分かる"],["reflect","(vt./vi.)反映する、熟考する"],["revolution","(名)革命、変革、回転"],["sensation","(名)感覚、大評判、センセーション"],["struggle","(vi.)闘う、苦労する、もがく、(名)闘争、苦闘"],["trap","(名)わな、(vt.)わなにかける、閉じ込める"],["watch out for","(句動)〜に気をつける、〜を警戒する"],["a series of","(前句)一連の〜、連続した〜"],["be absent from","〜を欠席して、〜にいない"],["be absorbed in","〜に夢中になって、〜に没頭して"],["academically","(副)学問的に、学業面で"],["accompany","(vt.)同行する、伴う"],["accomplishment","(名)業績、達成、成果"],["account for","(句動)〜を説明する、〜を占める"],["accuracy","(名)正確さ"],["accuse","(vt.)告発する、非難する"],["achieve","(vt.)達成する、成し遂げる"],["acquainted","(形)知り合いの、面識のある"],["act on","(句動)〜に基づいて行動する、〜に作用する"],["add to","(句動)〜に加える、〜を増す"],["adequate","(形)十分な、適切な"],["admission","(名)入場、入学、認めること"],["affection","(名)愛情、好意"],["against its will","その意に反して、無理やり"],["aid","(名)援助、(vt.)援助する"],["ambition","(名)野心、志、意欲"],["amusing","(形)面白い、愉快な"],["annually","(副)毎年、年1回"],["appeal","(名)訴え、魅力、上訴、(vi.)懇願する、訴える"],["applause","(名)拍手喝采"],["apply to","(句動)〜に当てはまる、〜に応募する"],["argue","(vt./vi.)議論する、主張する"],["argument","(名)議論、主張、口論"],["arrange","(vt.)手配する、並べる"],["arrest","(vt.)逮捕する"],["as a kind person","親切な人として"],["be as kind a person","親切な人（as kind a person as 〜の形）"],["be ashamed of","〜を恥じて"],["assume","(vt.)思い込む、引き受ける、装う"],["astonished","(形)非常に驚いた"],["at any moment","(前句)いつ何時でも、今にも"],["at his feet","彼の足元に"],["at its best","(前句)最も良い状態で、全盛期で"],["at most","(前句)最大でも、せいぜい"],["at the sight of","(前句)〜を見て、〜の姿に"],["at the thought of","(前句)〜を考えて、〜と思うと"],["attached","(形)付着した、愛着のある、添付された"],["attach","(vt.)付ける、添付する"],["attend","(vt.)出席する、世話をする"],["awkward","(形)気まずい、不器用な、扱いにくい"],["balance","(名)均衡、残高、(vt./vi.)釣り合う、バランスを取る"],["barely","(副)かろうじて、ほとんど〜ない"],["barrier","(名)障壁、障害物"],["base","(名)基盤、基地、(vt.)基礎を置く"],["basis","(名)基礎、根拠"],["beat","(vt.)打つ、打ち負かす、(名)拍子"],["behave","(vi.)振る舞う"],["behind his back","(前句)彼のいないところで、彼の陰で"],["behind its back","(前句)その陰で、その知らないところで"],["belong","(vi.)属する、〜の所有である"],["bend","(vt./vi.)曲げる、曲がる、(名)曲がり"],["betray","(vt.)裏切る、漏らす"],["beyond","(前)〜を越えて、〜の向こうに"],["be bitter about","〜について苦々しく思って、恨みに思って"],["blame for","(句動)〜のことで責める"],["book into","(句動)〜に予約して入る、チェックインする"],["be bound for","〜行きの、〜へ向かう"],["branch","(名)枝、支店、部門"],["break down","(句動)故障する、崩れる、泣き出す"],["bride","(名)花嫁"],["brilliant","(形)素晴らしい、輝く、才能のある"],["bring about","(句動)引き起こす、もたらす"],["bring out","(句動)出す、引き出す、発売する"],["bring out in","(句動)〜に性質を引き出す"],["broadcast","(vt.)放送する、(名)放送"],["budget","(名)予算、(vt./vi.)予算を立てる"],["burst","(vi.)破裂する、突然〜する"],["burst into","(句動)突然〜し始める"],["but for","(前句)〜がなければ"],["by chance","(前句)偶然に"],["by degrees","(前句)徐々に、少しずつ"],["by far","(前句)はるかに、断然"],["by heart","(前句)暗記して、そらで"],["by means of","手段によって"],["by nature","(前句)生まれつき、本来"],["by no means","(前句)決して〜でない"],["by way of","〜経由で、〜として"],["come to","(句動)〜に至る、意識を取り戻す"],["campaign","(名)運動、キャンペーン、(vi.)運動する"],["capable","(形)有能な、〜できる"],["capture","(vt.)捕らえる、捉える"],["carry on","(句動)続ける、続行する"],["catch up","(句動)追いつく"],["charge","(名)料金、責任、告発、(vt.)請求する、充電する"],["cheerfully","(副)陽気に、快く"],["chemical","(名)化学物質、(形)化学の"],["cliff","(名)崖、絶壁"],["collection","(名)収集物、集まり、コレクション"],["combine","(vt./vi.)結合する、組み合わせる"],["come down","(句動)下りてくる、下がる"],["come out","(句動)出る、出版される、明らかになる"],["come up with","(句動)思いつく、考え出す"],["come across","(句動)偶然出会う、偶然見つける"],["commit","(vt.)犯す、約束する、専念する"],["commute","(vi.)通勤する、(名)通勤"],["competition","(名)競争、大会、競技会"],["complain of","(句動)〜を訴える、〜について文句を言う"],["compliment","(名)賛辞、褒め言葉"],["be composed of","〜から成る"],["compose","(vt.)作曲する、構成する"],["concentration","(名)集中、濃度"],["conductor","(名)指揮者、車掌、導体"],["confess","(vt.)白状する、告白する"],["confirm","(vt.)確認する、裏付ける"],["confused","(形)混乱した、困惑した"],["congratulate","(vt.)祝う、おめでとうと言う"],["connect","(vt./vi.)つなぐ、接続する"],["conservation","(名)保全、保護、保存"],["consist of","(句動)〜から成る"],["construct","(vt.)建設する、構成する"],["consume","(vt.)消費する、食べる、消耗させる"],["content","(名)内容、中身、(形)満足した"],["conveniently","(副)便利に、都合よく"],["convert","(vt./vi.)変換する、変える、改宗させる"],["convincing","(形)説得力のある"],["cope with","(句動)〜に対処する"],["cough","(vi.)咳をする、(名)咳"],["courage","(名)勇気"],["crawl","(vi.)這う、ゆっくり進む"],["create","(vt.)作る、創造する"],["critic","(名)批評家"],["curiosity","(名)好奇心"],["currency","(名)通貨、流通"],["currently","(副)現在は、今は"],["debt","(名)借金、負債"],["decade","(名)数十年"],["declare","(vt.)宣言する"],["define","(vt.)定義する、明確にする"],["definition","(名)定義"],["description","(名)描写、説明"],["desert","(名)砂漠"],["despite","(前)〜にもかかわらず"],["detect","(vt.)検出する、感知する"],["detective","(名)探偵、刑事"],["device","(名)機器、装置"],["differ from","(句動)〜と異なる"],["differ","(vi.)異なる"],["difficulty","(名)困難、難しさ"],["direct","(形)直接の、(vt.)指示する、監督する、向ける"],["disabled","(形)障害のある"],["disadvantage","(名)不利な点、欠点"],["discrimination","(名)差別、識別"],["be distinct from","〜とはっきり異なる、〜とは別個の"],["distinction","(名)区別、違い、優秀さ"],["distinguish","(vt.)区別する、見分ける"],["distract","(vt.)気をそらす、注意を逸らす"],["disturbed","(形)不安な、動揺した、(vt.)disturbの過去・過去分詞"],["domestic","(形)国内の、家庭内の、家事の"],["drag","(vt.)引きずる、引き延ばす、(vi.)長引く、(名)足手まとい"],["draw","(vt./vi.)引く、描く、引き出す"],["drive off","(句動)車で立ち去る、〜を追い払う"],["drown","(vt./vi.)溺れる、溺れさせる"],["dig up","(句動)掘り起こす、掘り出す"],["duty","(名)義務、職務"],["elastic","(形)弾力のある、伸縮性のある、(名)ゴムひも"],["element","(名)要素、成分、元素"],["embarrassed","(形)恥ずかしい、きまりが悪い、困った"],["emphasize","(vt.)強調する"],["endless","(形)終わりのない、果てしない"],["enlarge","(vt.)拡大する、(vi.)大きくなる"],["enormous","(形)巨大な、莫大な"],["entire","(形)全体の、全部の"],["entirely","(副)完全に、まったく"],["be entitled to","〜する資格・権利がある（be entitled to）"],["estimate","(vt.)見積もる、推定する"],["eventually","(副)結局、やがて、最終的に"],["evidence","(名)証拠、根拠、形跡"],["evolution","(名)進化、発展、展開"],["exchange","(vt.)交換する、交わす"],["exclusive","(形)排他的な、高級な、独占的な、〜専用の"],["execute","(vt.)実行する、遂行する、処刑する"],["exhibit","(vt.)展示する、示す、(名)展示品、展示会"],["exist","(vi.)存在する、生きていく"],["expand","(vt.)拡大する、詳述する、(vi.)広がる、拡大する"],["expectation","(名)期待、予想"],["expense","(名)費用、出費、犠牲"],["export","(vt.)輸出する"],["factor","(名)要因、要素"],["be familiar to","〜によく知られている、〜に馴染みがある"],["feature","(名)特徴、特集、(vt.)〜を特集する、特徴とする"],["fall on","(句動)〜を襲う、〜に当たる（日付などが）"],["figure","(名)数字、姿、人物、図、(vt.)計算する、〜と思う"],["flame","(名)炎、情熱"],["flattering","(形)お世辞の、引き立てる、似合う"],["flavored","(形)味付けされた、〜風味の"],["flip over","(句動)ひっくり返す、裏返す、めくる"],["for a change","気分転換に〜を変えて、〜の変化のために"],["for a fresh start","新たな出発のために、心機一転のために"],["for a living","(前句)生計のために、仕事として"],["for lack of","〜がないため、〜不足で"],["for nothing","(前句)無料で、無駄に、理由もなく"],["for sure","(前句)確かに、間違いなく"],["for the benefit of","〜の利益のために、〜のために"],["for this reason","この理由で、そのため"],["force","(名)力、勢力、軍隊、(vt.)強いる、無理に〜させる"],["forgive","(vt.)許す"],["formal","(形)公式の、正式な、堅苦しい"],["fortune","(名)運、幸運、財産、大金"],["foster","(vt.)育てる、促進する、里子として育てる、(形)里親の"],["be free from","〜がない、〜から自由な、〜を免れた"],["frequency","(名)頻度、周波数"],["frequent","(形)頻繁な、しばしば起こる"],["frown","(vi.)眉をひそめる、しかめ面をする、(名)しかめ面"],["further","(副)さらに、もっと遠くに、(形)さらなる、(vt.)促進する"],["generation","(名)世代、生成、発生"],["gently","(副)優しく、穏やかに、そっと"],["genuine","(形)本物の、心からの、正真正銘の"],["give way","(句動)譲る、道を譲る、屈する、崩れる"],["give in","(句動)屈する、譲歩する、提出する"],["give out","(句動)配る、発する、尽きる"],["glance","(vi.)ちらりと見る、(名)一瞥"],["globe","(名)地球、球体、地球儀"],["glory","(名)栄光、名誉、壮麗さ"],["go after","(句動)〜を追う、〜を手に入れようとする"],["go along with","(句動)〜に賛成する、〜に付き従う、〜に同行する"],["go back on","(句動)約束を破る、翻す"],["go by","(句動)過ぎる、通り過ぎる、〜に従う"],["get away","(句動)逃げる、逃れる"],["govern","(vt.)統治する、支配する、(vi.)統治する"],["gradual","(形)徐々の、段階的な"],["grasp","(vt.)つかむ、理解する"],["gravity","(名)重力、重大さ、厳粛さ"],["guilty","(形)有罪の、罪悪感のある、後ろめたい"],["be guilty of","〜の罪で有罪の、〜をして後ろめたい"],["hammer","(名)金づち、ハンマー、(vt.)打つ、たたく"],["hand down","(句動)受け継がせる、言い伝える、判決を下す"],["harmony","(名)調和、和声、一致"],["heavily","(副)激しく、重く、大量に"],["hesitation","(名)ためらい、躊躇"],["hire","(vt.)雇う、借りる、(名)賃貸、雇用"],["identity","(名)身元、同一性、アイデンティティ"],["illustrate","(vt.)説明する、図解する、挿絵を入れる"],["illustration","(名)挿絵、図解、例"],["imitate","(vt.)まねる、模倣する"],["immigration","(名)移住、入国管理、移民"],["imply","(vt.)ほのめかす、意味する、含意する"],["importance","(名)重要性、大切さ"],["in a series","一連の、連続して、シリーズで"],["in advance","(前句)前もって、あらかじめ"],["in bloom","花が咲いて、満開で"],["in case of emergency","緊急の場合には、非常時には"],["in charge of","(前句)担当して、責任者で（in charge of 〜）"],["in danger of","〜の危険にさらされて、〜しそうで"],["in detail","(前句)詳しく、詳細に"],["in his favor","彼に有利に、彼の味方をして"],["in its opinion","その意見では、それによれば"],["in no time","(前句)すぐに、あっという間に"],["in place","(前句)適所に、整って、実施されて"],["in search of","〜を求めて、〜を探して"],["in short","(前句)要するに、手短に言えば"],["in stock","(前句)在庫があって、仕入れて"],["in terms of","〜の観点から、〜の点で（in terms of 〜）"],["in that case","(前句)その場合には、それなら"],["in time for","〜に間に合って"],["in touch with","(前句)連絡を取り合って（in touch with 〜）"],["in turn","(前句)順番に、今度は、その結果"],["in vain","(前句)無駄に、むなしく"],["incident","(名)出来事、事件"],["index","(名)索引、指数、指標、(vt.)索引を付ける"],["informed","(形)事情に通じた、十分な情報に基づく、(vt.)informの過去・過去分詞"],["ingredient","(名)材料、成分、要素"],["insert","(vt.)挿入する、差し込む、(名)挿入物、折り込み広告"],["insist","(vi.)主張する、強く求める（insist on 〜）"],["inspired","(形)感銘を受けた、優れた、(vt.)inspireの過去・過去分詞"],["instantly","(副)すぐに、即座に"],["instrument","(名)楽器、器具、手段"],["insurance","(名)保険、保険料"],["intelligent","(形)知的な、賢い"],["intense","(形)激しい、強烈な、真剣な"],["intensive","(形)集中的な、徹底的な、強調の"],["interact","(vi.)交流する、相互に作用する"],["interfere with","(句動)〜を妨げる、〜に干渉する"],["interpret","(vt.)解釈する、通訳する、(vi.)通訳する"],["invention","(名)発明、創作、作り話"],["invest","(vt./vi.)投資する、つぎ込む"],["investigate","(vt.)調査する、捜査する"],["involve","(vt.)伴う、含む、巻き込む"],["irritating","(形)いらいらさせる、うっとうしい"],["jealous","(形)嫉妬深い、うらやましがる"],["judge","(vt.)判断する、審査する"],["keep up","(句動)ついていく、維持する"],["keep on","(句動)〜し続ける"],["landscape","(名)風景、景観、(vt.)造園する"],["lawyer","(名)弁護士"],["lay off","(句動)解雇する、一時解雇する"],["lie off","(句動)沖に位置する"],["liquid","(名)液体"],["loan","(名)貸付、融資、(vt.)貸す"],["located","(形)位置している、(vt.)見つけた、設置した"],["logical","(形)論理的な、道理にかなった"],["look through","(句動)目を通す、調べる"],["look up to","(句動)尊敬する"],["look over","(句動)調べる、見渡す"],["loyalty","(名)忠誠、忠実さ"],["make for","(句動)〜に向かう、〜のために作られる"],["maintain","(vt.)維持する、主張する"],["major","(形)主要な、大きな、(名)専攻科目、少佐"],["make up","(句動)作り上げる、仲直りする、占める、化粧する"],["manual","(名)説明書、(形)手動の、手作業の"],["marine","(形)海の、海洋の、(名)海兵隊員"],["masterpiece","(名)傑作、名作"],["maximum","(名)最大限、(形)最大の"],["meanwhile","(副)その間に、一方で"],["measure","(vt.)測る"],["membership","(名)会員であること、会員数"],["migrate","(vi.)移住する、渡りをする"],["mildly","(副)穏やかに、やや"],["mineral","(名)鉱物、ミネラル"],["minority","(名)少数派、少数、未成年"],["move on with","(句動)〜と一緒に先へ進む、次に進む"],["mystery","(名)謎、神秘"],["narrative","(名)物語、叙述、(形)物語の"],["native","(形)生まれながらの、現地の、(名)現地の人"],["needlessly","(副)不必要に"],["neglect","(vt.)怠る、放置する"],["nursery","(名)保育園、託児所、苗木場"],["objection","(名)反対、異議"],["objectively","(副)客観的に"],["obvious","(形)明らかな"],["obviously","(副)明らかに"],["occupy","(vt.)占める、占拠する、従事させる"],["occur","(vi.)起こる、思い浮かぶ"],["of service to","(前句)〜の役に立つ（be of service to）"],["on a specific occasion","(前句)特定の機会に"],["on behalf of","(前句)〜を代表して"],["operation","(名)手術、操作、事業、作戦"],["opportunity","(名)機会、好機"],["orchestra","(名)オーケストラ、管弦楽団"],["organization","(名)組織、団体"],["be out of date","(形句)時代遅れの、期限切れの"],["be out of place","(形句)場違いな、置き場所が違う"],["overall","(形)全体的な、(副)全体として"],["overcome","(vt.)克服する、打ち勝つ"],["panic","(名)パニック、恐慌、(vi.)パニックになる"],["parliament","(名)議会、国会"],["particular","(形)特定の、特別の、(名)詳細"],["be particular about","(形＋前)〜にうるさい、〜にこだわる"],["pause","(名)一時停止、間、(vi.)一時停止する"],["permission","(名)許可"],["permit","(vt.)許可する、(名)許可証"],["persist in","(句動)〜し続ける、固執する"],["philosopher","(名)哲学者"],["pile","(名)山、積み重ね、(vt.)積み重ねる"],["pleasant","(形)快い、楽しい、感じのよい"],["polish","(vt.)磨く、洗練する、(名)つや、磨き剤"],["politely","(副)丁寧に、礼儀正しく"],["postpone","(vt.)延期する"],["pour","(vt./vi.)注ぐ、降り注ぐ"],["pour over","(句動)注ぎかける、熱心に読む"],["praise","(vt.)ほめる、(名)称賛"],["pray","(vi.)祈る"],["precise","(形)正確な、精密な"],["predict","(vt.)予測する"],["preserve","(vt.)保存する、守る、維持する"],["principle","(名)原理、原則、主義"],["priority","(名)優先事項、優先"],["profit","(名)利益、(vi.)利益を得る"],["promote","(vt.)促進する、昇進させる、宣伝する"],["pronounce","(vt.)発音する、宣言する"],["pronunciation","(名)発音"],["property","(名)財産、所有物、特性"],["proposal","(名)提案、申し込み"],["propose","(vt.)提案する"],["proverb","(名)ことわざ"],["psychology","(名)心理学、心理"],["publication","(名)出版、出版物、公表"],["publish","(vt.)出版する、公表する"],["pull down","(句動)取り壊す、引き下げる"],["punishment","(名)罰、処罰"],["purpose","(名)目的、意図"],["put away","(句動)片付ける、しまう"],["put off","(句動)延期する、うんざりさせる"],["qualify","(vt./vi.)資格を得る、資格を与える"],["quantity","(名)量、数量"],["rage","(名)激怒、(vi.)激怒する、猛威を振るう"],["rating","(名)評価、格付け、視聴率"],["react","(vi.)反応する"],["read through","(句動)最後まで読む、目を通す"],["recover","(vt./vi.)回復する、取り戻す"],["rehearsal","(名)リハーサル、稽古"],["reject","(vt.)拒否する、却下する"],["be related to","(形＋前)〜に関連した"],["be relevant to","(形＋前)〜に関連のある、適切な"],["rely on","(句動)〜に頼る"],["remind","(vt.)思い出させる、気づかせる"],["repeatedly","(副)繰り返して、何度も"],["rescue","(vt.)救助する、救う"],["resource","(名)資源、財源、手段"],["respect","(名)尊敬、尊重、(vt.)尊敬する、尊重する"],["respond","(vi.)答える、反応する"],["retire","(vi.)退職する、引退する"],["reveal","(vt.)明らかにする、暴露する"],["reverse","(vt.)逆にする、逆転させる、(形)逆の、(名)逆、反対"],["review","(名)復習、見直し、批評、(vt.)復習する、見直す"],["reward","(vt.)報酬を与える、報いる"],["rhythm","(名)リズム、律動"],["get rid of","〜を取り除いて、〜から解放されて"],["ridiculous","(形)ばかげた、滑稽な"],["rival","(名)競争相手、ライバル、(vt.)〜に匹敵する"],["routine","(名)日課、決まった手順、(形)日常的な、決まりきった"],["satisfied","(形)満足した"],["satisfy","(vt.)満足させる、満たす"],["scale","(名)規模、尺度、鱗、天秤、(vt./vi.)登る、拡大・縮小する"],["scar","(名)傷跡、(vt.)傷跡を残す"],["scientifically","(副)科学的に"],["scratch","(名)ひっかき傷、(vt.)ひっかく"],["secretly","(副)秘密に、こっそり"],["seize","(vt.)つかむ、押収する、襲う"],["separately","(副)別々に、個別に"],["seriously","(副)真剣に、深刻に"],["severe","(形)厳しい、深刻な、重い"],["shelter","(名)避難所、住まい、保護、(vt.)避難させる、守る"],["show off","(句動)見せびらかす、自慢する"],["sign up","(句動)申し込む、登録する"],["silent","(形)静かな、無言の"],["silently","(副)静かに、無言で"],["similarly","(副)同様に、同じように"],["slightly","(副)少し、わずかに"],["slip","(vi.)滑る、滑り落ちる"],["sneeze","(vi.)くしゃみをする"],["soil","(名)土、土壌"],["specialize in","(句動)〜を専門とする、〜に特化する"],["spectator","(名)観客、見物人"],["speed","(名)速度、速さ、(vt./vi.)速く行く、速める"],["spill","(vt./vi.)こぼす、こぼれる"],["spiritually","(副)精神的に、霊的に"],["spoil","(vt.)台無しにする、甘やかす、腐らせる"],["speak up","(句動)はっきり意見を言う、声を上げる"],["squeeze","(vt.)絞る、押し込む、圧迫する、(名)圧迫、絞ること"],["stare","(vi.)じっと見つめる"],["stare at","(句動)〜をじっと見つめる"],["stay up","(句動)夜更かしする、起きている"],["steady","(形)安定した、着実な、しっかりした"],["stimulate","(vt.)刺激する、促進する"],["stretch","(vt./vi.)伸ばす、伸びる、広がる"],["strictly","(副)厳しく、厳密に"],["structure","(名)構造、建造物"],["be stuck in","〜にはまって、〜で動けなくなって"],["submit","(vt./vi.)提出する、服従する"],["substitute","(名)代用品、代役、(vt.)代わりに使う"],["suburb","(名)郊外"],["be sufficient for","〜に十分な"],["superior","(形)より優れた、上位の、(名)上司、上位の人"],["suppose","(vt.)思う、仮定する"],["surgeon","(名)外科医"],["survey","(名)調査、アンケート、(vt.)調査する、見渡す"],["suspect","(vt.)疑う、〜だと思う、(名)容疑者、(形)疑わしい"],["suspicion","(名)疑い、嫌疑、疑惑"],["swell","(vi.)膨らむ、腫れる"],["symphony","(名)交響曲、シンフォニー"],["take after","(句動)〜に似ている"],["take away from","(句動)〜から取り去る、〜から差し引く"],["take over","(句動)引き継ぐ、乗っ取る、取って代わる"],["take down","(句動)書き留める、取り外す"],["tap","(vt.)軽くたたく、(名)軽くたたくこと、蛇口"],["technique","(名)技術、技法、テクニック"],["temporary","(形)一時的な、臨時の"],["tend","(vt./vi.)〜する傾向がある、世話をする"],["tendency","(名)傾向、性向"],["terribly","(副)ひどく、とても、恐ろしく"],["thankfully","(副)ありがたいことに、感謝して"],["theme","(名)テーマ、主題"],["thermometer","(名)温度計、体温計"],["throw away","(句動)捨てる"],["tie","(名)ネクタイ、同点、結びつき、(vt./vi.)結ぶ、同点になる"],["tie up","(句動)縛る、結びつける、拘束する"],["timing","(名)タイミング、時期の選び方"],["to his joy","彼が喜んだことに"],["to his surprise","彼が驚いたことに"],["to some extent","(前句)ある程度、ある程度まで"],["tolerate","(vt.)我慢する、許容する、耐える"],["traditionally","(副)伝統的に"],["trail","(名)跡、小道、(vt./vi.)引きずる、追跡する、遅れる"],["translate","(vt.)翻訳する"],["translation","(名)翻訳、訳"],["treasure","(名)宝物、財宝、(vt.)大切にする"],["tremble","(vi.)震える、身震いする"],["troop","(名)軍隊、部隊、一団"],["tube","(名)管、チューブ、地下鉄"],["twist","(vt./vi.)ねじる、ひねる、ねじれる、(名)ねじれ、ひねり、意外な展開"],["typical","(形)典型的な、いつもの"],["under construction","工事中である、建設中である"],["unfairly","(副)不公平に、不正に"],["upper","(形)上の、上部の"],["use up","(句動)使い果たす"],["utilize","(vt.)利用する、活用する"],["vain","(形)無駄な、虚栄心の強い"],["vary","(vt./vi.)変わる、異なる、変える"],["violence","(名)暴力、激しさ"],["violently","(副)激しく、暴力的に"],["visually","(副)視覚的に、目で見て"],["vital","(形)不可欠な、生命の、活気のある"],["vote for","(句動)〜に投票する、〜を支持する"],["wealth","(名)富、財産、豊富さ"],["wipe","(vt.)拭く"],["with regard to","〜に関して、〜については"],["within","〜以内に、〜の中に"],["witness","(名)目撃者、証人、(vt.)目撃する、証言する"],["wear out","(句動)すり減らす、疲れ果てさせる"],["be worthy of","〜に値する、〜にふさわしい"],["wound","(名)傷、負傷、(vt.)傷つける"],["yell","(vi.)叫ぶ、どなる"],["Viking","(名)バイキング；北欧人"],["access","(名)利用・アクセス、接近、(vt.)アクセスする"],["resident","(名)住民、居住者、(形)居住している"],["fossil","(名)化石"],["foam","(名)泡"],["contain","(vt.)含む；収容する"],["retirement","(名)退職、引退、退職生活"],["prevent","(vt.)防ぐ、妨げる"],["lead to","(句動)〜につながる／〜を引き起こす"],["slum","(名)スラム、貧民街"],["wealthy","(形)裕福な"],["bear","(vt.)生む、耐える、(名)クマ"],["fuel","(名)燃料、(vt.)燃料を供給する、あおる"],["ban","(名)禁止、禁止令、(vt.)禁止する"],["creature","(名)生き物"],["publisher","(名)出版社、発行者"],["purchase","(vt.)購入する、(名)購入、購入品"],["sincerely","(副)心から、敬具"],["solution","(名)解決策、溶液"],["vent","(名)通気口；排出口"],["facility","(名)施設、設備、才能"],["greenhouse","(名)温室"],["lower","(vt./vi.)下げる；下がる、(形)下の"],["mining","(名)採掘；鉱業"],["official","(名)役人；係員、(形)公式の；公認の"],["attract","(vt.)引きつける"],["crop","(名)作物；収穫"],["decrease","(vt./vi.)減少する、(名)減少"],["global","(形)世界的な、全体的な"],["harm","(名)害、損害、(vt.)害する"],["melt","(vt./vi.)溶ける；溶かす"],["moreover","(副)さらに；その上"],["production","(名)生産、製作、作品"],["professional","(形)専門的な、職業の、プロの、(名)専門家、プロ"],["release","(vt.)解放する、発表する、発売する、(名)解放、発表、発売"],["backbone","(名)背骨、支柱"],["childcare","(名)保育、子育て支援"],["client","(名)顧客、依頼人"],["delay","(名)遅延、(vt.)遅らせる"],["DNA","(名)DNA"],["influence","(名)影響；影響力、(vt.)影響を与える"],["monitor","(vt.)監視する；観察する、(名)モニター；監視者"],["negative","(形)否定的な；マイナスの、(名)否定；陰画"],["seafloor","(名)海底"],["substance","(名)物質、実質"],["suffer","(vt./vi.)苦しむ、被る"],["affect","(vt.)影響する、作用する"],["agency","(名)代理店、機関"],["bubble","(名)泡、シャボン玉"],["decoration","(名)装飾；飾り"],["destroy","(vt.)破壊する"],["explorer","(名)探検家、探査機"],["express","(vt.)表現する、表す、(形)急行の、(名)急行"],["fiber","(名)繊維、食物繊維"],["fin","(名)ひれ、フィン"],["furthermore","(副)さらに、その上"],["individual","(名)個人、(形)個々の"],["muscle","(名)筋肉"],["require","(vt.)必要とする、要求する"],["section","(名)部分、部門、節"],["unique","(形)唯一の；独特な"],["cell","(名)細胞、小部屋、携帯電話（cell phone）"],["contrast","(名)対照；対比、(vt./vi.)対照をなす"],["deaf","(形)耳が聞こえない；聴覚障害のある"],["directly","(副)直接に；すぐに"],["gain","(vt./vi.)得る、増す、(名)利益、増加"],["lack","(名)不足、(vt.)欠く"],["locate","(vt.)位置する；見つける"],["observe","(vt.)観察する；気づく；守る"],["rapid","(形)速い、急な、(副)速く、急速に"],["relate","(vt./vi.)関係する、関連づける、語る、(形)関連した、親戚の"],["religion","(名)宗教、信仰"],["reset","(vt.)リセットする、再設定する、(名)リセット、再設定"],["salary","(名)給料"],["seawater","(名)海水"],["society","(名)社会、団体"],["starfish","(名)ヒトデ"],["vertebrate","(名)脊椎動物、(形)脊椎のある"],["composer","(名)作曲家"],["concern","(名)心配；懸念、(vt.)関係する；心配させる"],["container","(名)容器；コンテナ"],["deep-sea","(形)深海の"],["due to","〜が原因で／〜のため"],["economic","(形)経済の、(名)経済学"],["educational","(形)教育の、教育的"],["effective","(形)効果的な、有効な、(副)効果的に"],["environmentally","(副)環境面で、環境に配慮して"],["examine","(vt.)調べる、診察する、試験する"],["function","(名)機能、役割、(vi.)機能する"],["healthcare","(名)医療、ヘルスケア"],["issue","(名)問題；号；発行、(vt.)発行する"],["landfill","(名)埋立地；ごみ埋立"],["league","(名)リーグ；連盟"],["nevertheless","(副)それにもかかわらず"],["otherwise","(副)さもなければ；それ以外は"],["participant","(名)参加者"],["politician","(名)政治家"],["relate to","(句動)〜に関係する"],["renovation","(名)改装、リノベーション、修繕"],["result in","(句動)〜という結果になる／〜を引き起こす"],["scuba diving","(名)スキューバダイビング"],["self-sufficient","(形)自給自足の、自立した"],["session","(名)会議、授業期間、セッション"],["silicon","(名)シリコン、ケイ素"],["source","(名)源、出所、情報源"],["suffer from","(句動)〜に苦しむ／〜を患う"],["widely","(副)広く；広範囲に"],["absorb","(vt.)吸収する、夢中にさせる"],["achievement","(名)達成、業績"],["aisle","(名)通路"],["ancestor","(名)祖先"],["appearance","(名)外見、出現"],["appliance","(名)器具、家電製品"],["appreciate","(vt.)感謝する、真価を認める"],["aspect","(名)側面、局面"],["cancer","(名)がん、癌"],["carry out","(句動)実行する／実施する"],["charity","(名)慈善、慈善団体、寄付"],["closely","(副)密接に、注意深く、近くで"],["concentrate","(vt./vi.)集中する"],["construction","(名)建設；工事"],["contrary","(形)反対の、(名)逆"],["current","(形)現在の、(名)流れ；電流"],["decline","(vt./vi.)減少する；断る、(名)減少"],["demand","(名)要求；需要、(vt.)要求する"],["director","(名)監督；所長；取締役"],["display","(名)展示；表示、(vt.)展示する；表示する"],["drone","(名)ドローン、無人機"],["efficiently","(副)効率的に、能率よく"],["environmental","(形)環境の、環境に関する"],["establish","(vt.)設立する、確立する、立証する"],["fabric","(名)布地、生地、構造"],["financial","(形)財政の、金融の"],["flea","(名)ノミ"],["flexible","(形)柔軟な、融通のきく"],["focus on","(句動)〜に焦点を当てる／集中する"],["grand","(形)壮大な、立派な"],["greatly","(副)大いに、非常に"],["grill","(vt.)焼く、厳しく尋問する、(名)グリル、焼き網"],["growth","(名)成長、増加"],["hedge","(名)生け垣、ヘッジ"],["historian","(名)歴史家"],["historic","(形)歴史的に重要な"],["impact","(名)衝撃；影響、(vt./vi.)影響を与える"],["income","(名)収入"],["inspire","(vt.)刺激する；感動させる"],["limb","(名)手足；枝"],["loneliness","(名)孤独；寂しさ"],["motor","(名)モーター；発動機、(形)自動車の"],["overseas","(副)海外へ・で、(形)海外の"],["patent","(名)特許、(vt.)特許を取る、(形)特許の"],["popularity","(名)人気"],["pressure","(名)圧力、気圧、重圧、(vt.)圧力をかける"],["rate","(名)割合、率、料金、速度、(vt.)評価する、格付けする"],["regard","(vt.)みなす、見る、配慮する、(名)配慮、尊敬、点、(前)〜に関して（regarding）"],["religious","(形)宗教の、信心深い"],["rely","(vi.)頼る、信頼する"],["rid","(vt.)取り除く、解放する、(形)解放された"],["rural","(形)田舎の、農村の"],["secondhand","(形)中古の、間接の、(副)間接的に"],["security","(名)安全、警備、治安"],["shortage","(名)不足"],["snail","(名)カタツムリ"],["specific","(形)具体的な、特定の"],["tracker","(名)追跡装置、トラッカー"],["tropical","(形)熱帯の"],["upgrade","(vt.)アップグレードする；格上げする、(名)アップグレード"],["yellow-legged","(形)脚が黄色い"],["academic","(形)学術的な、大学の、(名)学者"],["additional","(形)追加の"],["afterward","(副)その後、後で"],["aged","(形)年老いた、〜歳の"],["allergy","(名)アレルギー"],["aluminum","(名)アルミニウム"],["amusement","(名)楽しみ、娯楽"],["appropriate","(形)適切な"],["artificial","(形)人工の"],["assignment","(名)課題、割り当て"],["assist","(vt./vi.)手伝う、支援する"],["athletic","(形)運動の、運動能力の高い"],["authority","(名)権威、当局"],["bacterium","(名)細菌"],["be based on","(形＋前)〜に基づいている"],["beep","(vi.)ピーと鳴る、(名)電子音"],["beet","(名)ビート、甜菜"],["benefit from","(句動)〜から恩恵を受ける"],["bingo","(名)ビンゴ（ゲーム）"],["birdhouse","(名)鳥の巣箱"],["bother","(vt.)悩ませる、面倒をかける、気にする"],["certificate","(名)証明書、修了証"],["coal","(名)石炭"],["complicated","(形)複雑な"],["consist","(vi.)成る；構成される"],["craft","(名)工芸；技術；船"],["creation","(名)創造；作品"],["creativity","(名)創造性"],["crew","(名)乗組員；スタッフ"],["cultural","(形)文化的な"],["cure","(vt.)治す"],["customs","(名)税関"],["database","(名)データベース"],["debate","(名)討論、(vt./vi.)討論する"],["degree","(名)学位；程度；度"],["demonstrate","(vt./vi.)実演する；示す；証明する"],["desire","(vt.)望む、(名)欲求"],["destination","(名)目的地"],["dig","(vt./vi.)掘る"],["discovery","(名)発見"],["district","(名)地区；区域"],["documentary","(名)ドキュメンタリー、(形)記録の"],["donation","(名)寄付、寄贈"],["eco-friendly","(形)環境に優しい"],["emotion","(名)感情、情緒"],["ensure","(vt.)確実にする、保証する"],["equally","(副)等しく、同じように"],["evolve","(vi.)進化する、発展する"],["fantasy","(名)空想、幻想、ファンタジー"],["fingerprint","(名)指紋、(vt.)指紋を取る"],["frustrate","(vt.)いら立たせる、挫折させる、妨げる"],["gap","(名)隔たり、隙間、不足"],["gather","(vt./vi.)集まる、集める"],["generate","(vt.)生み出す、発生させる、発電する"],["goodness","(名)善良さ、良さ"],["gradually","(副)徐々に、次第に"],["harmful","(形)有害な"],["harp","(名)ハープ"],["healthily","(副)健康的に"],["hint","(名)ヒント、暗示、(vt./vi.)ほのめかす"],["historical","(形)歴史の、歴史的な"],["identification","(名)身分証明；特定"],["ignore","(vt.)無視する"],["improvement","(名)改善；上達"],["inconvenient","(形)不便な；都合が悪い"],["indeed","(副)実際；本当に"],["influenza","(名)インフルエンザ"],["install","(vt.)設置する；インストールする"],["kilt","(名)キルト（スコットランドのスカート）"],["layout","(名)配置；レイアウト"],["long-term","(形)長期の、(副)長期的に"],["maker","(名)製造者；作る人"],["manufacture","(vt.)製造する、(名)製造"],["mess","(名)散らかり；混乱、(vt.)散らかす"],["mixture","(名)混合物；混合"],["moustache","(名)口ひげ"],["mysterious","(形)神秘的な；謎めいた"],["newborn","(形)生まれたばかりの、(名)新生児"],["nylon","(名)ナイロン"],["organ","(名)臓器；器官；オルガン"],["overfish","(vt./vi.)乱獲する、(名)乱獲"],["overnight","(副)一晩中；一夜にして、(形)一泊の；夜間の"],["oxygen","(名)酸素"],["pass away","(句動)亡くなる"],["passion","(名)情熱；熱中"],["pedestrian","(名)歩行者、(形)歩行者の"],["personnel","(名)職員；人事部門"],["poison","(名)毒、(vt.)毒を盛る；汚染する"],["polar","(形)極地の；正反対の"],["pollute","(vt.)汚染する、汚す"],["poorly","(副)下手に、貧しく；体調が悪い"],["previously","(副)以前に"],["priest","(名)司祭、神父、僧侶"],["process","(名)過程、工程、処理、(vt.)処理する、加工する"],["prohibit","(vt.)禁止する、妨げる"],["pyramid","(名)ピラミッド、金字塔"],["ranch","(名)牧場、大農場"],["range","(名)範囲、幅、山脈、(vi.)及ぶ、並ぶ"],["rarely","(副)めったに〜ない"],["realistic","(形)現実的な、写実的な"],["recommendation","(名)推薦、勧め、提案"],["refer to","(句動)〜に言及する／〜を指す／参照する"],["refund","(vt.)返金する、(名)返金、払い戻し"],["reserve","(vt.)予約する、取っておく、(名)備蓄、予備、保護区"],["response","(名)応答、反応、返事"],["result from","(句動)〜が原因で起こる／〜の結果生じる"],["rough","(形)粗い、荒い、大ざっぱな"],["savings","(名)貯金、節約"],["scan","(vt./vi.)ざっと見る、スキャンする、(名)スキャン"],["scholar","(名)学者"],["seek","(vt.)探し求める、求める"],["select","(vt.)選ぶ、(形)選りすぐりの"],["spare","(形)予備の、(vt.)割く、惜しまない"],["spite","(名)悪意、in spite ofで〜にもかかわらず"],["status","(名)状態、地位"],["stew","(名)シチュー、煮込み、(vt.)煮込む"],["stroller","(名)ベビーカー"],["syrup","(名)シロップ"],["theory","(名)理論、学説"],["trader","(名)商人、取引業者、トレーダー"],["trial","(名)裁判；試み；試用、(形)試用の"],["unfamiliar","(形)なじみのない；不慣れな"],["urban","(形)都市の"],["vibration","(名)振動"],["accidentally","(副)偶然に、誤って"],["accordingly","(副)それに応じて、したがって"],["activist","(名)活動家"],["adapt to","(句動)〜に適応する"],["adjust","(vt./vi.)調整する、適応する"],["agricultural","(形)農業の"],["agriculture","(名)農業"],["alert","(形)油断のない、(名)警報、(vt.)警告する"],["alternative","(名)代替案、選択肢、(形)代替の"],["announcer","(名)アナウンサー"],["apart","(副)離れて、別々に"],["assistance","(名)援助、支援"],["associate","(vt.)関連づける、(形)関連した"],["atmosphere","(名)大気、雰囲気"],["be involved in","〜に関わっている／関与している"],["beforehand","(副)前もって、あらかじめ"],["belongings","(名)持ち物、所持品"],["beneficial","(形)有益な、ためになる"],["best-selling","(形)ベストセラーの、よく売れている"],["billboard","(名)広告看板、掲示板"],["billion","(名・数)10億"],["blackout","(名)停電、ブラックアウト"],["blast","(名)爆風、突風、(vt.)爆破する"],["bloom","(名)花、開花、(vi.)咲く"],["bonus","(名)ボーナス、特典"],["boost","(vt.)高める、押し上げる、(名)後押し、上昇"],["bouquet","(名)花束、ブーケ"],["buttonhole","(名)ボタンホール"],["buyer","(名)買い手、購入者、仕入れ担当者"],["cable","(名)ケーブル、電線"],["carbon","(名)炭素"],["care for","(句動)〜の世話をする／好む"],["cargo","(名)貨物、積み荷"],["carry-on","(名)機内持ち込み手荷物、(形)機内持ち込みの"],["catalog","(名)カタログ、目録"],["catch up with","(句動)〜に追いつく"],["category","(名)分類、カテゴリー、部門"],["cello","(名)チェロ"],["charming","(形)魅力的な"],["cheat","(vt./vi.)不正をする、カンニングする、だます"],["civilization","(名)文明"],["claim","(vt.)主張する、請求する、(名)主張、請求"],["classic","(形)古典的な、定番の、(名)名作、古典"],["claw","(名)爪、かぎ爪"],["cleanliness","(名)清潔さ"],["coastal","(形)海岸の、沿岸の"],["coaster","(名)コースター、ジェットコースター（roller coaster）"],["coffeepot","(名)コーヒーポット"],["collector","(名)収集家；徴収人"],["complex","(形)複雑な、(名)複合施設"],["concept","(名)概念；考え"],["conclude","(vt./vi.)結論づける；終える"],["conclusion","(名)結論；終わり"],["connection","(名)つながり；接続"],["consequence","(名)結果；影響"],["consequently","(副)その結果；したがって"],["constant","(形)絶え間ない；一定の"],["consumer","(名)消費者"],["consumption","(名)消費；摂取"],["contract","(名)契約、(vi.)契約する；縮む"],["contribution","(名)貢献；寄付"],["convention","(名)大会；慣習；条約"],["convince","(vt.)説得する；納得させる"],["cooperation","(名)協力"],["copper","(名)銅"],["coral","(名)サンゴ"],["council","(名)評議会；地方議会"],["counselor","(名)カウンセラー；相談員"],["courtroom","(名)法廷"],["criticism","(名)批判；批評"],["criticize","(vt.)批判する"],["cruise","(名)船旅；クルーズ、(vi.)船旅する"],["cyclist","(名)自転車に乗る人"],["day-care","(名)保育；デイケア"],["daycare","(名)保育；デイケア"],["deadline","(名)締め切り"],["deeply","(副)深く；非常に"],["defeat","(vt.)打ち負かす、(名)敗北"],["defense","(名)防御；守備"],["delete","(vt.)削除する"],["delighted","(形)大喜びした"],["departure","(名)出発"],["deserve","(vt.)値する；ふさわしい"],["development","(名)発展；開発"],["differently","(副)異なって；別々に"],["donate","(vt./vi.)寄付する、提供する"],["doorway","(名)戸口、出入口"],["dramatic","(形)劇的な、目覚ましい"],["drawback","(名)欠点、短所"],["ease","(名)容易さ、安らぎ、(vt./vi.)和らげる、楽にする"],["economically","(副)経済的に、節約して"],["educate","(vt.)教育する、教える"],["educator","(名)教育者"],["eel","(名)ウナギ"],["efficiency","(名)効率、能率"],["electrical","(形)電気の、電気に関する"],["elegant","(形)優雅な、上品な"],["elsewhere","(副)ほかの場所で・へ"],["embassy","(名)大使館"],["engagement","(名)婚約、関与、約束"],["evenly","(副)均等に、平らに"],["expression","(名)表現、表情、言い回し"],["extend","(vt./vi.)伸ばす、延長する、広がる、及ぶ"],["extinct","(形)絶滅した、消えた"],["eyesight","(名)視力、視野"],["fake","(形)偽の、(名)偽物、(vt.)偽造する、装う"],["fancy","(形)凝った、高級な、(名)空想、好み、(vt.)好む、想像する"],["faraway","(形)遠く離れた"],["fascinate","(vt.)魅了する"],["feedback","(名)フィードバック、反応、意見"],["fundamentally","(副)根本的に、基本的に"],["get through","(句動)やり遂げる／連絡がつく／通過する"],["getaway","(名)休暇旅行、逃走"],["go through","(句動)経験する／詳しく調べる／通過する"],["graphic","(形)図表の、グラフィックの、生々しい、(名)図、グラフィック"],["guidance","(名)指導、案内"],["habitat","(名)生息地"],["harden","(vt./vi.)固まる、固める、強める"],["heartbeat","(名)心拍、鼓動"],["high-speed","(形)高速の"],["horror","(名)恐怖；ホラー"],["horseback","(名)馬の背、(副)馬に乗って"],["household","(名)世帯；家庭、(形)家庭の"],["housekeeping","(名)家事；清掃管理"],["hut","(名)小屋"],["importantly","(副)重要なことに"],["inconvenience","(名)不便；迷惑"],["increasingly","(副)ますます"],["independence","(名)独立"],["indirectly","(副)間接的に"],["initial","(形)最初の、(名)頭文字"],["inquiry","(名)問い合わせ；調査"],["inspiration","(名)ひらめき；刺激；感動"],["intensely","(副)激しく；強く"],["intention","(名)意図；意向；目的"],["interior","(名)内部、(形)内部の"],["jasmine","(名)ジャスミン"],["jewel","(名)宝石"],["labor","(名)労働；労力、(vi.)働く"],["layer","(名)層；重ね"],["leadership","(名)指導力；リーダーシップ"],["lighter","(名)ライター、(形)より軽い；より明るい"],["lightweight","(形)軽量の"],["likewise","(副)同様に；同じく"],["lime","(名)ライム；石灰"],["literacy","(名)読み書き能力；リテラシー"],["loss","(名)損失；喪失"],["lounge","(名)ラウンジ；休憩室、(vi.)くつろぐ"],["low-quality","(形)低品質の"],["lung","(名)肺"],["luxury","(名)ぜいたく；高級品、(形)高級な"],["maintenance","(名)維持；保守"],["majority","(名)大多数；過半数"],["mammal","(名)哺乳動物"],["manly","(形)男らしい"],["manufacturer","(名)製造業者；メーカー"],["master","(名)主人；達人；修士、(vt.)習得する"],["mechanism","(名)仕組み；機構"],["meter-long","(形)1メートルほどの長さの"],["metropolitan","(形)大都市の；首都圏の"],["million-year-old","(形)何百万年も前の"],["ministry","(名)省；聖職"],["misunderstanding","(名)誤解"],["misunderstood","(形)誤解された"],["moth","(名)蛾"],["motivate","(vt.)動機づける；やる気にさせる"],["navigation","(名)航行；案内；ナビゲーション"],["navy","(名)海軍；紺色"],["negatively","(副)否定的に；悪く"],["newly","(副)新たに；最近"],["next-door","(形)隣の、(副)隣に"],["nonprofit","(形)非営利の、(名)非営利団体"],["nontourism","(形)観光以外の；非観光の"],["novelist","(名)小説家"],["nutrition","(名)栄養；栄養学"],["obstacle","(名)障害；妨げ"],["obtain","(vt.)得る；入手する"],["occasionally","(副)時々；たまに"],["one-third","(名)3分の1、(形)3分の1の"],["outstanding","(形)傑出した；際立った；未払いの"],["overdue","(形)期限を過ぎた；延滞した"],["overheat","(vt./vi.)過熱する・させる"],["overtime","(名)残業；時間外労働、(副)時間外に"],["overuse","(名)使い過ぎ、(vt.)使い過ぎる"],["overwhelm","(vt.)圧倒する、(形)圧倒的な"],["owe","(vt.)借りている；負っている；おかげである"],["parade","(名)パレード；行進、(vi.)行進する"],["participate in","(句動)〜に参加する"],["patience","(名)忍耐；我慢"],["perceive","(vt.)知覚する；理解する；気づく"],["permanently","(副)永久に；恒常的に"],["physics","(名)物理学"],["pirate","(名)海賊"],["point out","(句動)指摘する"],["policy","(名)方針、政策、保険証券"],["powder","(名)粉、粉末、(vt.)粉をかける"],["premier","(名)首相、首長、(形)第一の、最高の"],["pretend","(vt./vi.)ふりをする、装う"],["producer","(名)生産者、製作者、プロデューサー"],["promotion","(名)昇進、促進、宣伝"],["radar","(名)レーダー"],["reality","(名)現実、実在"],["rearrange","(vt.)並べ替える、再配置する、予定を変更する"],["rebuild","(vt.)建て直す、再建する"],["recital","(名)リサイタル、独奏会、独演会"],["reef","(名)岩礁、サンゴ礁"],["refresh","(vt.)さわやかにする、リフレッシュさせる、更新する"],["regret","(vt.)後悔する、残念に思う、(名)後悔、残念"],["relatively","(副)比較的、相対的に"],["reliable","(形)信頼できる、頼りになる"],["renewable","(形)再生可能な、更新できる、(名)再生可能エネルギー"],["renovate","(vt.)改装する、修繕する"],["repay","(vt.)返済する、報いる"],["replacement","(名)交換、代わり、後任"],["reptile","(名)爬虫類"],["reschedule","(vt.)予定を変更する、日程を組み直す"],["responsibility","(名)責任、責務"],["ritual","(名)儀式、習慣的な行為、(形)儀式の"],["roadway","(名)車道、道路"],["rob","(vt.)奪う、強盗に入る"],["robber","(名)強盗、泥棒"],["roller","(名)ローラー、回転体"],["rudely","(副)失礼に、無礼に"],["rumor","(名)うわさ"],["run into","(句動)偶然会う／衝突する"],["sacrifice","(名)犠牲、自己犠牲、(vt.)犠牲にする"],["saltwater","(形)海水の、塩水の、(名)海水、塩水"],["satellite","(名)衛星、人工衛星"],["screw","(名)ねじ、(vt.)ねじで留める"],["secondly","(副)第二に"],["self-driving","(形)自動運転の"],["senior","(名)高齢者、上級生、(形)年上の、上級の"],["sensitive","(形)敏感な、繊細な"],["shade","(名)日陰、陰、色合い"],["shallow","(形)浅い"],["sighting","(名)目撃、発見"],["signal","(名)信号、合図、(vt./vi.)合図する"],["skilled","(形)熟練した、技能のある"],["skillful","(形)熟練した、上手な"],["skip","(vt./vi.)飛ばす、省略する、跳ねる"],["skiwear","(名)スキーウェア"],["slope","(名)斜面、坂、(vi.)傾く"],["small-scale","(形)小規模の"],["sore","(形)痛い、ひりひりする"],["species","(名)種、種類"],["spy","(名)スパイ、(vi.)スパイする"],["starve","(vi.)飢える、とても空腹である"],["stock","(名)在庫、株、(vt.)蓄える"],["storage","(名)保管、収納"],["summit","(名)頂上、首脳会談"],["superstore","(名)大型スーパー"],["surgery","(名)手術、外科"],["survival","(名)生存、生き残り"],["sweetness","(名)甘さ、優しさ"],["technical","(形)技術的な、専門的な"],["temper","(名)気性、怒り、(vt.)和らげる"],["tense","(形)緊張した、(名)時制"],["territory","(名)領土、領域、縄張り"],["theft","(名)窃盗"],["threat","(名)脅威、脅し"],["timeline","(名)年表、タイムライン"],["tin","(名)スズ、缶"],["tow","(vt.)牽引する、引っ張る"],["truly","(副)本当に；心から"],["trunk","(名)幹；トランク；象の鼻"],["typewriter","(名)タイプライター"],["uncommon","(形)珍しい"],["understandable","(形)理解できる；当然の"],["undone","(形)未完成の；ほどけた"],["unsure","(形)確信がない；不安な"],["unusable","(形)使用できない"],["unusually","(副)異常に；珍しく"],["unwanted","(形)望まれていない；不要な"],["unwell","(形)体調が悪い"],["up-to-date","(形)最新の"],["Venetian","(形)ヴェネツィアの、(名)ヴェネツィア人"],["venue","(名)会場；開催地"],["voyage","(名)航海；船旅、(vi.)航海する"],["waffle","(名)ワッフル"],["warmth","(名)暖かさ；温かみ"],["wasteful","(形)無駄の多い；浪費的な"],["well-being","(名)幸福；健康；安寧"],["white-nose","(形)白鼻症の"],["wireless","(形)無線の、(名)無線通信"],["wisdom","(名)知恵；賢明さ"],["woody","(形)木の；木質の"],["workspace","(名)作業スペース"],["abandon","(vt.)捨てる、放棄する"],["abolish","(vt.)廃止する"],["abortion","(名)人工妊娠中絶、流産"],["abrupt","(形)突然の、ぶっきらぼうな"],["absolute","(形)絶対的な、完全な、(名)絶対的なもの"],["absorb in","(句動)熱中させる、没頭させる"],["abstract","(形)抽象的な、(名)要約、(vt.)抽出する、要約する"],["accommodate","(vt.)収容する、適応させる、便宜を図る"],["accomplish","(vt.)達成する、成し遂げる"],["accumulate","(vt.)蓄積する、ためる、(vi.)たまる"],["accustomed","(形)慣れている"],["acknowledge","(vt.)認める、感謝を表す、受領を知らせる"],["acquaint","(vt.)知らせる、慣れさせる"],["acquaintance","(名)知人、面識"],["acquire","(vt.)取得する、身につける"],["acute","(形)急性の、鋭い、深刻な"],["addicted","(形)中毒している、熱中している"],["administration","(名)管理、行政、政権"],["adolescent","(名)青年、思春期の若者、(形)思春期の"],["adopt","(vt.)採用する、養子にする、取り入れる"],["advocate","(名)提唱者、弁護士、(vt.)提唱する、支持する"],["aggression","(名)攻撃、侵略、敵意"],["aggressive","(形)攻撃的な、積極的な"],["alliance","(名)同盟、提携"],["ally","(名)同盟国、味方、(vt.)同盟させる、(vi.)同盟する"],["alter","(vt.)変える、(vi.)変わる"],["altitude","(名)高度、高さ"],["ambiguous","(形)曖昧な、不明確な"],["amount to","(句動)合計〜になる、〜に等しい"],["analysis","(名)分析"],["analyze","(vt.)分析する"],["anger","(名)怒り、(vt.)怒らせる"],["answer for","(句動)〜の責任を負う、〜に答える"],["anxiety","(名)不安、心配"],["apparent","(形)明らかな、見かけ上の"],["apparently","(副)どうやら、見たところ"],["appoint","(vt.)任命する、指定する"],["approval","(名)承認、賛成"],["approve","(vt.)承認する、(vi.)賛成する"],["Arctic","(形)北極の、極寒の、(名)北極圏"],["arise","(vi.)生じる、起こる、立ち上がる"],["armed","(形)武装した"],["arms","(名)武器、兵器"],["arrogant","(形)傲慢な"],["as to","(前置詞句)〜に関しては"],["assault","(名)暴行、攻撃、(vt.)暴行する、襲う"],["assemble","(vt.)組み立てる、集める、(vi.)集まる"],["assembly","(名)集会、議会、組み立て"],["assess","(vt.)評価する、査定する"],["assessment","(名)評価、査定"],["asset","(名)資産、財産、長所"],["assign","(vt.)割り当てる、任命する、課す"],["be associated with","(形＋前)〜と関連している"],["association","(名)協会、団体、連想、関連"],["assumption","(名)仮定、思い込み"],["assure","(vt.)保証する、確約する、安心させる"],["astonish","(vt.)驚かせる、びっくりさせる"],["atomic","(形)原子の、原子力の"],["attach to","(句動)〜に取り付ける、〜にくっつく、愛着を持つ"],["attribute","(vt.)〜のせいにする、帰する、(名)属性、特質"],["awareness","(名)自覚、意識、気づき"],["bang","(vt.)強く打つ、バンと閉める、(vi.)バンと鳴る、(名)バンという音、前髪、(副)バンと、まさに"],["bare","(形)裸の、むき出しの、最低限の"],["basin","(名)盆地、洗面器、水槽"],["be adjusted to","(句動)〜に適応している、調整されている"],["be affected by","(句動)〜の影響を受ける"],["be beneficial to","(句動)〜に有益である"],["be concerned with","(句動)〜に関係している、関心がある"],["be considered to","(句動)〜であると考えられている"],["be effective at","(句動)〜に効果的である、得意である"],["be engaged in","(句動)〜に従事している、関わっている"],["be obliged to","(句動)〜せざるを得ない、義務がある"],["be short of","(句動)〜が不足している"],["be threatened to","(句動)〜すると脅されている"],["be well off","(句動)裕福である"],["behalf","(名)利益、ため（on behalf ofで〜を代表して）"],["beneath","(前)〜の下に、(副)下に"],["bind","(vt.)縛る、束縛する、製本する、(vi.)固まる、拘束力がある、(名)窮地"],["biological","(形)生物学的な、生物の"],["bishop","(名)司教、主教"],["blame","(vt.)責める、〜のせいにする、(名)非難、責任"],["bleed","(vi.)出血する、血が出る"],["blink","(vi.)まばたきする、点滅する、(vt.)まばたきする、(名)まばたき、一瞬"],["bloody","(形)血まみれの、血の、(副)ひどく（英・俗）"],["bold","(形)大胆な、太字の、目立つ"],["bond","(名)絆、債券、束縛、(vt.)結びつける、(vi.)絆を深める"],["boundary","(名)境界、国境"],["bow","(vi.)お辞儀する、屈する、(vt.)頭を下げる、(名)お辞儀、弓"],["break out","(句動)勃発する、発生する、脱走する"],["breast","(名)胸、乳房"],["breed","(vt.)繁殖させる、育てる、引き起こす、(vi.)繁殖する、(名)品種、種類"],["breeze","(名)そよ風"],["brief","(形)短い、簡潔な、(vt.)説明する、(名)要約、ブリーフィング資料"],["briefly","(副)手短に、簡単に"],["brightness","(名)明るさ、輝き"],["Buddhist","(名)仏教徒、(形)仏教の"],["bully","(名)いじめっ子、(vt.)いじめる、脅す"],["burden","(名)重荷、負担、(vt.)重荷を負わせる"],["bureau","(名)局、事務所、たんす"],["bury","(vt.)埋める、埋葬する"],["calculate","(vt.)計算する、見積もる"],["call off","(句動)中止する、取り消す"],["capacity","(名)容量、能力、収容力、資格"],["cast","(vt.)投げる、配役する、投票する、(名)配役、鋳型、ギプス"],["cease","(vi.)やむ、終わる、(vt.)やめる"],["chamber","(名)部屋、議場、室"],["characteristic","(名)特徴、特性、(形)特有の"],["checkup","(名)健康診断、点検"],["circuit","(名)回路、巡回、サーキット"],["circumstance","(名)状況、事情"],["civil","(形)市民の、民間の、民事の、礼儀正しい"],["civilian","(名)民間人、市民、(形)民間の"],["civilized","(形)文明化した、礼儀正しい"],["cling","(vi.)しがみつく、くっつく、固執する"],["clip","(vt.)切る、刈る、留める、(名)クリップ、切り抜き、映像"],["collaboration","(名)協力、共同作業"],["collapse","(vi.)崩壊する、倒れる、(vt.)折りたたむ、(名)崩壊、倒壊"],["colony","(名)植民地、群生地、集落"],["combat","(名)戦闘、(vt.)戦う、対抗する、(vi.)戦う"],["commander","(名)指揮官、司令官"],["commercial","(形)商業の、営利の、(名)コマーシャル"],["commission","(名)委員会、委託、手数料、任務、(vt.)依頼する、任命する"],["commitment","(名)約束、関与、献身"],["commodity","(名)商品、日用品、原材料"],["communist","(名)共産主義者、(形)共産主義の"],["companion","(名)仲間、連れ、伴侶"],["competitive","(形)競争の、競争力のある"],["compile","(vt.)編集する、まとめる、作成する"],["complexity","(名)複雑さ"],["composition","(名)作文；構成；作曲"],["compound","(名)複合体；化合物；複合語、(形)複合の、(vt.)悪化させる"],["comprehend","(vt.)理解する"],["comprehensive","(形)包括的な；総合的な"],["compromise","(名)妥協、(vi.)妥協する、(vt.)危うくする"],["conceal","(vt.)隠す"],["concrete","(形)具体的な、(名)コンクリート"],["conduct","(vt.)行う；指揮する、(名)行為；品行"],["confession","(名)告白；自白"],["confine","(vt.)制限する；閉じ込める、(名)境界"],["conflict","(名)対立；紛争、(vi.)対立する；矛盾する"],["conform","(vi.)従う；適合する"],["confront","(vt.)直面する；立ち向かう"],["congress","(名)議会；国会；大会"],["conquer","(vt.)征服する；克服する"],["conscious","(形)意識している；自覚した"],["consciously","(副)意識して；意図的に"],["considerable","(形)かなりの；相当な"],["consideration","(名)考慮；検討；思いやり"],["consistent","(形)一貫した；矛盾しない"],["constantly","(副)絶えず；常に"],["constitute","(vt.)構成する；成す"],["constitution","(名)憲法；体質；構成"],["contemporary","(形)現代の；同時代の、(名)同時代の人"],["context","(名)文脈；背景；状況"],["contribute","(vi.)貢献する；一因となる、(vt.)寄付する"],["controversial","(形)物議を醸す；論争の的の"],["conventional","(形)従来の；慣習的な"],["convey","(vt.)伝える；運ぶ"],["convict","(vt.)有罪と宣告する、(名)受刑者"],["conviction","(名)確信；有罪判決"],["cope","(vi.)対処する"],["copyright","(名)著作権"],["crack","(名)ひび；割れ目、(vt.)割る、(vi.)ひびが入る"],["criminal","(名)犯罪者、(形)犯罪の；刑事の"],["crisis","(名)危機"],["critical","(形)批判的な；重大な；危機的な"],["crucial","(形)極めて重要な"],["cultivate","(vt.)耕す；育てる；養う"],["dealer","(名)販売業者；取引業者"],["deceive","(vt.)だます；欺く"],["decent","(形)まともな；きちんとした"],["dedicate","(vt.)ささげる；専念させる"],["defend","(vt.)守る；弁護する"],["defendant","(名)被告"],["deficit","(名)赤字；不足額"],["deliberately","(副)故意に；慎重に"],["delicate","(形)繊細な；微妙な；壊れやすい"],["democracy","(名)民主主義；民主国家"],["democrat","(名)民主主義者；民主党員"],["democratic","(形)民主的な"],["deny","(vt.)否定する；拒む"],["dependent","(形)依存している；～次第の"],["deposit","(名)預金；保証金；堆積物、(vt.)預ける；置く"],["depress","(vt.)落ち込ませる；下げる；押す"],["depression","(名)うつ病；憂うつ；不況"],["deputy","(名)代理；副官、(形)副の"],["derive","(vi.)由来する、(vt.)引き出す；得る"],["descend","(vi.)下る；降りる、(vt.)～を下る"],["desirable","(形)望ましい"],["desperate","(形)必死の；絶望的な；切実な"],["destruction","(名)破壊"],["determine","(vt.)決定する；突き止める"],["dialect","(名)方言"],["digest","(vt.)消化する；理解する、(vi.)消化される、(名)要約"],["dignity","(名)尊厳；威厳"],["diminish","(vt.)減らす；弱める、(vi.)減る；弱まる"],["dip","(vt.)浸す；下げる、(vi.)下がる；沈む、(名)低下"],["disorder","(名)障害；混乱；病気"],["disposal","(名)処分；廃棄"],["dispute","(名)論争；紛争、(vt.)異議を唱える、(vi.)論争する"],["distinct","(形)はっきり異なる；明確な"],["distort","(vt.)歪める；曲解する、(vi.)歪む"],["distribution","(名)分配；分布；流通"],["distributor","(名)販売業者；配給業者"],["division","(名)分割；部門；割り算"],["dizziness","(名)めまい"],["domain","(名)領域；ドメイン"],["dominate","(vt.)支配する、(vi.)優位に立つ"],["doubtfully","(副)疑わしそうに"],["drain","(vt.)排出する；消耗させる、(vi.)流れ出る、(名)排水管；消耗"],["drift","(vi.)漂う；流される、(vt.)漂わせる、(名)流れ；大意"],["drought","(名)干ばつ"],["dump","(vt.)捨てる；投棄する、(名)ごみ捨て場"],["earnest","(形)真剣な；熱心な"],["echo","(名)反響；こだま、(vi.)反響する、(vt.)繰り返す"],["economics","(名)経済学"],["effectively","(副)効果的に；事実上"],["elaborate","(形)凝った；詳細な、(vi.)詳しく述べる、(vt.)詳述する"],["eliminate","(vt.)除去する；排除する"],["embarrass","(vt.)恥ずかしがらせる；当惑させる"],["embrace","(vt.)抱きしめる；受け入れる、(名)抱擁"],["emotionally","(副)感情的に"],["emphasis","(名)強調；重点"],["encounter","(vt.)遭遇する；出会う、(名)遭遇；出会い"],["endanger","(vt.)危険にさらす"],["endure","(vt.)耐える、(vi.)存続する"],["enforcement","(名)執行；施行；強制"],["engaged","(形)婚約している；従事している；使用中"],["enhance","(vt.)高める；強化する"],["enrich","(vt.)豊かにする"],["enterprise","(名)企業；事業"],["enthusiasm","(名)熱意；熱狂"],["entitle","(vt.)資格を与える；題名をつける"],["entitle to","(句動)～する資格を与える"],["envy","(名)ねたみ；羨望、(vt.)うらやむ"],["equality","(名)平等"],["equivalent","(形)同等の；等価の、(名)同等物"],["era","(名)時代"],["erosion","(名)浸食；腐食"],["essentially","(副)本質的に；基本的に"],["establishment","(名)設立；施設；体制"],["estate","(名)土地；不動産；住宅団地"],["ethnic","(形)民族の；人種の"],["evaluate","(vt.)評価する"],["evident","(形)明らかな"],["exaggerate","(vt.)誇張する、(vi.)大げさに言う"],["exceptionally","(副)例外的に；非常に"],["excess","(名)過剰、(形)過剰な"],["excessive","(形)過度の"],["exclude","(vt.)除外する；締め出す"],["executive","(名)経営幹部；重役、(形)執行の；経営の"],["exhaust","(vt.)使い果たす；疲れ果てさせる、(名)排気"],["existence","(名)存在；生活"],["existing","(形)既存の；現在の"],["expansion","(名)拡大；拡張；膨張"],["expire","(vi.)期限が切れる；満了する"],["expired","(形)期限切れの"],["explode","(vi.)爆発する；急増する、(vt.)爆発させる"],["explosion","(名)爆発；急増"],["expose","(vt.)さらす；暴露する；露出させる"],["exposure","(名)露出；暴露；被曝"],["extension","(名)延長；拡張；内線"],["extensive","(形)広範囲な；大規模な"],["extent","(名)程度；範囲"],["extinction","(名)絶滅"],["extract","(vt.)抽出する；抜き取る、(名)抽出物；抜粋"],["extraordinary","(形)並外れた；異常な"],["extreme","(形)極端な；極度の、(名)極端"],["faith","(名)信仰；信頼"],["famine","(名)飢饉"],["fate","(名)運命"],["fatigue","(名)疲労"],["federal","(形)連邦の"],["fertilizer","(名)肥料"],["finance","(名)財政；金融、(vt.)資金を提供する"],["firmly","(副)しっかりと；固く"],["flee","(vi.)逃げる、(vt.)～から逃げる"],["flexibility","(名)柔軟性"],["flip","(vt.)ひっくり返す、(vi.)ひっくり返る、(名)宙返り"],["formation","(名)形成；編成"],["formula","(名)公式；処方；決まり文句"],["found","(vt.)設立する"],["fraction","(名)分数；一部；わずか"],["fragile","(形)壊れやすい；脆い"],["fulfill","(vt.)果たす、満たす、実現する"],["fund","(名)基金、資金、(vt.)資金を提供する"],["fundamental","(形)基本的な、根本的な、(名)基本原理"],["funding","(名)資金提供、資金調達"],["gaze","(vi.)じっと見る、(名)凝視"],["gear","(名)歯車、ギア、装備、(vt.)適合させる、(vi.)かみ合う"],["gene","(名)遺伝子"],["generously","(副)寛大に、気前よく"],["genetically","(副)遺伝的に"],["genius","(名)天才、天才的な才能"],["germ","(名)細菌、病原菌"],["get away with","(句動)〜をしても罰を受けずに済む"],["get by","(句動)何とかやっていく、切り抜ける"],["get over","(句動)〜を乗り越える、〜から回復する"],["given","(形)与えられた、一定の、(前)〜を考慮すると、(名)前提"],["governor","(名)知事、総督、統治者"],["grace","(名)優雅さ、気品、恵み"],["grave","(名)墓、(形)重大な、厳粛な"],["guarantee","(名)保証、(vt.)保証する"],["handout","(名)配布資料、施し"],["harsh","(形)厳しい、過酷な、耳障りな"],["headquarters","(名)本部、本社、司令部"],["heel","(名)かかと、靴のかかと"],["heritage","(名)遺産、伝統"],["hesitate","(vi.)ためらう、躊躇する"],["hierarchy","(名)階層、ヒエラルキー"],["highlight","(vt.)強調する、目立たせる、(名)ハイライト、見どころ"],["holy","(形)神聖な、聖なる"],["honor","(名)名誉、敬意、(vt.)敬う、称える"],["hospitality","(名)もてなし、歓待"],["humble","(形)謙虚な、質素な、身分の低い"],["humid","(形)湿気の多い、蒸し暑い"],["humidity","(名)湿度、湿気"],["ideal","(形)理想的な、(名)理想"],["identical","(形)同一の、まったく同じ"],["immigrate","(vi.)移住する"],["immune","(形)免疫のある、免除された、影響を受けない"],["imperial","(形)帝国の、皇帝の、英制の"],["implement","(vt.)実行する、実施する、(名)道具、器具"],["implication","(名)含意、示唆、影響"],["impress","(vt.)感動させる、印象づける"],["impression","(名)印象、感銘"],["impressive","(形)印象的な、見事な"],["in contrast to","(句)〜と対照的に"],["in need of","(句)〜を必要として"],["in response to","(句)〜に応じて、〜に答えて"],["inclined","(形)〜する傾向がある、〜したい気がする、傾いた"],["incredible","(形)信じられない、素晴らしい"],["indicate","(vt.)示す、指摘する、表す"],["industrial","(形)工業の、産業の"],["inevitable","(形)避けられない、必然的な"],["infant","(名)乳児、幼児、(形)乳児の、初期の"],["inferior","(形)劣った、下位の、(名)下位の者"],["inflation","(名)インフレーション、物価上昇"],["inhabitant","(名)住民、居住者"],["initially","(副)最初は、当初"],["initiative","(名)主導権、率先、取り組み"],["injection","(名)注射、注入"],["innocent","(形)無実の、無邪気な、潔白な"],["insight","(名)洞察、見識"],["insist on","(句動)〜を主張する、〜にこだわる"],["inspector","(名)検査官、警部"],["instinct","(名)本能、直感"],["institution","(名)機関、制度、施設"],["instruct","(vt.)指示する、教える"],["insult","(vt.)侮辱する、(名)侮辱"],["intellectual","(形)知的な、知性的な、(名)知識人"],["intelligence","(名)知能、情報、諜報"],["intend","(vt.)意図する、〜するつもりである"],["interfere","(vi.)干渉する、妨げる"],["internal","(形)内部の、国内の、内面の"],["interpretation","(名)解釈、通訳"],["intimate","(形)親密な、詳しい、(vt.)ほのめかす、(名)親友"],["invade","(vt.)侵略する、侵害する、(vi.)侵入する"],["invest in","(句動)〜に投資する"],["investigation","(名)調査、捜査"],["investigator","(名)調査員、捜査官"],["investment","(名)投資、投資額"],["investor","(名)投資家、出資者"],["invisible","(形)目に見えない、不可視の"],["involvement","(名)関与、関わり"],["irrelevant","(形)無関係な、的外れな"],["irritate","(vt.)いらだたせる、刺激する"],["isolate","(vt.)孤立させる、分離する、隔離する"],["isolated","(形)孤立した、隔離された、辺ぴな"],["jail","(名)刑務所、拘置所、(vt.)投獄する"],["jealously","(副)嫉妬して、大切に守って"],["Jewish","(形)ユダヤ人の、ユダヤ教の"],["joint","(形)共同の、合同の、(名)関節、接合部"],["jury","(名)陪審、審査員団"],["justify","(vt.)正当化する、弁明する"],["largely","(副)主に、大部分は"],["latter","(形)後者の、後半の、(名)後者"],["laughter","(名)笑い、笑い声"],["launch","(vt.)打ち上げる、開始する、(vi.)始まる、乗り出す、(名)打ち上げ、開始"],["lawn","(名)芝生"],["leak","(vi.)漏れる、(vt.)漏らす、(名)漏れ、漏洩"],["lean","(vi.)寄りかかる、傾く、(vt.)寄せかける、(形)引き締まった、脂肪の少ない"],["leap","(vi.)跳ぶ、跳躍する、(vt.)跳び越える、(名)跳躍、急増"],["leave out","(句動)除く、省く、仲間外れにする"],["leftover","(名)残り物、残飯、(形)残りの"],["legal","(形)法律の、合法の"],["lessen","(vi.)減る、弱まる、(vt.)減らす、弱める"],["lesser","(形)より小さい、より劣った、より重要でない"],["liberty","(名)自由、自由の身"],["literally","(副)文字どおりに、本当に"],["literary","(形)文学の、文芸の"],["litter","(名)ごみ、散らかり、同腹の子、(vt.)散らかす、(vi.)ごみを捨てる"],["logic","(名)論理、論理学、理屈"],["look into","(句動)〜を調査する、〜を調べる"],["low-income","(形)低所得の"],["magnificent","(形)壮大な、素晴らしい、立派な"],["manner","(名)やり方、態度、礼儀作法"],["mass","(名)大量、塊、質量、大衆、(形)大規模な、大衆の"],["massive","(形)巨大な、大規模な"],["mature","(形)成熟した、大人びた、(vi.)成熟する、(vt.)成熟させる"],["means","(名)手段、方法、収入、財力"],["medieval","(形)中世の"],["mental","(形)精神の、心の、知的な"],["merchant","(名)商人、貿易商"],["merely","(副)単に、ただ〜だけ"],["military","(形)軍の、軍事の、(名)軍隊"],["minimum","(名)最小限、最低、(形)最小の、最低の"],["modest","(形)謙虚な、控えめな、ささやかな"],["modify","(vt.)修正する、変更する、修飾する"],["molecule","(名)分子"],["moral","(形)道徳の、道徳的な、(名)教訓、道徳観"],["mortgage","(名)住宅ローン、抵当、(vt.)抵当に入れる"],["motive","(名)動機"],["multiple","(形)多数の、複数の、多様な"],["mummy","(名)ミイラ、ママ（英）"],["Muslim","(名)イスラム教徒、(形)イスラム教の"],["mutual","(形)相互の、共通の"],["myth","(名)神話、作り話"],["naked","(形)裸の、むき出しの"],["necessarily","(副)必ずしも、必然的に"],["necessity","(名)必要性、必需品、必然"],["negotiate","(vi.)交渉する、(vt.)交渉して決める、乗り越える"],["negotiation","(名)交渉、折衝"],["nerve","(名)神経、度胸"],["nod","(vi.)うなずく、(vt.)うなずいて示す、(名)うなずき"],["notion","(名)概念；考え；観念"],["nuclear","(形)核の；原子力の"],["numerous","(形)多数の；数多い"],["objective","(名)目標；目的、(形)客観的な"],["obligation","(名)義務；責任"],["obscure","(形)不明瞭な；無名の、(vt.)覆い隠す；不明瞭にする"],["observation","(名)観察；観測；所見"],["observer","(名)観察者；監視員"],["obsession","(名)強迫観念；執着"],["offensive","(形)不快な；攻撃的な、(名)攻勢"],["on account of","(前置句)〜のために；〜が原因で"],["on demand","(前置句)要求に応じて；オンデマンドで"],["opponent","(名)対戦相手；反対者"],["oppose","(vt.)〜に反対する"],["opposition","(名)反対；野党；対立"],["optimistic","(形)楽観的な"],["orbit","(名)軌道、(vt.)〜の周りを回る、(vi.)軌道を回る"],["organic","(形)有機の；有機栽培の；臓器の"],["origin","(名)起源；源；出身"],["originate","(vi.)生じる；始まる、(vt.)生み出す；創始する"],["outcome","(名)結果；成果"],["output","(名)出力；生産量、(vt.)出力する"],["overlap","(vi.)重なる、(vt.)〜と重なる、(名)重なり"],["overtake","(vt.)追い越す；襲う"],["overwhelming","(形)圧倒的な；抗しがたい"],["palm","(名)手のひら；ヤシの木"],["parallel","(形)平行な；類似した、(名)平行線；類似点、(vt.)〜に匹敵する"],["particle","(名)粒子；小片"],["partnership","(名)提携；共同経営；協力関係"],["pass out","(句動)意識を失う；気絶する"],["passive","(形)受動的な；受け身の、(名)受動態"],["pastime","(名)娯楽；気晴らし"],["patch","(名)継ぎ当て；小さな区画、(vt.)継ぎを当てる；修復する"],["peak","(名)頂点；山頂、(vi.)頂点に達する、(形)最高の"],["peculiar","(形)特有の；奇妙な"],["peel","(vt.)皮をむく、(vi.)皮がむける、(名)皮"],["peer","(名)同僚；同年齢の人、(vi.)じっと見る"],["penetrate","(vt.)貫く；入り込む、(vi.)浸透する；入り込む"],["perception","(名)知覚；認識；見方"],["perspective","(名)視点；見方；遠近法"],["persuade","(vt.)説得する；納得させる"],["phase","(名)段階；局面；位相"],["phenomenon","(名)現象"],["philosophy","(名)哲学；人生観；考え方"],["physician","(名)医師；内科医"],["pioneer","(名)開拓者；先駆者、(vt.)開拓する；先駆ける"],["pit","(名)穴；くぼみ；種"],["pitch","(名)投球；音の高さ；売り込み、(vt.)投げる、(vi.)投球する"],["poll","(名)世論調査；投票、(vt.)調査する"],["portion","(名)部分；一人分"],["pose","(vt.)問題・脅威を提起する、(vi.)ポーズを取る、(名)ポーズ"],["potentially","(副)潜在的に；もしかすると"],["practically","(副)実際上；ほぼ"],["prayer","(名)祈り；祈祷"],["precede","(vt.)〜に先行する；〜の前に来る"],["precious","(形)貴重な；大切な"],["precisely","(副)正確に；まさに"],["predator","(名)捕食者；捕食動物"],["preference","(名)好み；優先"],["prejudice","(名)偏見、(vt.)偏見を持たせる"],["presence","(名)存在；出席；存在感"],["preserved","(形)保存された；保たれた"],["prey","(名)獲物；餌食"],["primitive","(形)原始的な；未発達な"],["prior","(形)前の；優先する"],["privilege","(名)特権；恩恵"],["procedure","(名)手続き；手順"],["proceed","(vi.)進む；続ける"],["prompt","(形)迅速な；即座の、(vt.)促す；引き起こす"],["proportion","(名)割合；比率；釣り合い"],["prosecution","(名)起訴；訴追；検察側"],["prosecutor","(名)検察官；原告"],["prospect","(名)見込み；展望；有望な人"],["protest","(名)抗議、(vi.)抗議する、(vt.)〜に抗議する"],["protocol","(名)議定書；通信規約；礼儀作法"],["province","(名)州；省；分野"],["provision","(名)供給；備え；規定；条項"],["provoke","(vt.)引き起こす；怒らせる；挑発する"],["psychological","(形)心理的な；心理学の"],["psychologist","(名)心理学者"],["publicity","(名)宣伝；注目；公表"],["pull away","(句動)引き離す；離れる；発進する"],["pull off","(句動)やり遂げる；取り外す"],["punctual","(形)時間を守る；時間どおりの"],["pursue","(vt.)追いかける；追求する"],["pursuit","(名)追求；追跡"],["put up with","(句動)我慢する；耐える"],["quarrel","(名)口論；けんか、(vi.)口論する"],["racial","(形)人種の；人種間の"],["radical","(形)根本的な；急進的な、(名)急進派"],["rapidly","(副)急速に"],["rational","(形)理性的な；合理的な"],["raw","(形)生の；未加工の"],["ray","(名)光線；放射線"],["reach out","(句動)手を伸ばす；連絡を取る；支援の手を差し伸べる"],["rear","(名)後部、(形)後ろの、(vt.)育てる"],["rebel","(名)反逆者、(vi.)反抗する；反乱を起こす"],["recall","(vt.)思い出す；呼び戻す、(名)回収；想起"],["recession","(名)景気後退；不況"],["recognition","(名)認識；承認；表彰"],["recovery","(名)回復；復旧"],["reduction","(名)削減；減少"],["reference","(名)言及；参照；参考資料"],["reflection","(名)反射；反映；熟考"],["refuge","(名)避難所；逃げ場"],["refugee","(名)難民；避難民"],["regarding","(前)〜に関して"],["regardless","(副)かまわずに；それでも"],["regime","(名)政権；体制"],["regional","(形)地域の；地方の"],["regulation","(名)規制；規則"],["reinforce","(vt.)強化する；補強する"],["relevant","(形)関連のある；適切な"],["relief","(名)安心；軽減；救援"],["relieve","(vt.)和らげる；解放する"],["remarkable","(形)注目すべき；驚くべき"],["remote","(形)遠隔の；人里離れた；わずかな"],["renew","(vt.)更新する；再開する"],["representation","(名)表現；代表；描写"],["representative","(名)代表者；議員、(形)代表的な"],["republic","(名)共和国"],["reputation","(名)評判；名声"],["resign","(vi.)辞任する、(vt.)辞める"],["resist","(vt.)〜に抵抗する；我慢する、(vi.)抵抗する"],["resistance","(名)抵抗；抵抗力"],["resolution","(名)決意；解決；決議；解像度"],["resolve","(vt.)解決する；決意する、(vi.)決意する、(名)決意"],["restore","(vt.)回復させる；復元する"],["restrict","(vt.)制限する；限定する"],["restriction","(名)制限；規制"],["retail","(名)小売り、(形)小売りの、(vt.)小売りする、(vi.)小売りされる"],["retain","(vt.)保持する；雇う"],["retrieve","(vt.)取り戻す；検索する"],["revenge","(名)復讐、(vt.)復讐する"],["revenue","(名)収益；歳入"],["rub","(vt.)こする、(vi.)こすれる、(名)こすること"],["ruin","(vt.)台無しにする；破滅させる、(名)破滅；廃墟"],["rule out","(句動)除外する；可能性を否定する"],["satisfaction","(名)満足"],["satisfactory","(形)満足のいく；十分な"],["savage","(形)野蛮な；残酷な、(名)野蛮人、(vt.)激しく攻撃する"],["scarce","(形)乏しい；不足した"],["scatter","(vt.)まき散らす、(vi.)散らばる"],["scheme","(名)計画；制度、(vi.)たくらむ、(vt.)たくらむ"],["sculpture","(名)彫刻"],["senate","(名)上院；元老院"],["separation","(名)分離；別居；隔たり"],["sequence","(名)順序；連続、(vt.)配列を決定する"],["settle down","(句動)落ち着く；定住する"],["settlement","(名)和解；定住地；決済"],["sewage","(名)下水；汚水"],["shed","(vt.)落とす；流す；放つ、(名)小屋；物置"],["shit","(名)くそ；くだらないもの、(vi.)大便をする"],["shooting","(名)射撃；銃撃；撮影"],["shrink","(vi.)縮む；ひるむ、(vt.)縮める"],["shrug","(vi.)肩をすくめる、(vt.)肩をすくめる、(名)肩をすくめること"],["sigh","(vi.)ため息をつく、(名)ため息"],["significance","(名)重要性；意味"],["significant","(形)重要な；有意な；かなりの"],["significantly","(副)著しく；大きく"],["similarity","(名)類似点；類似"],["sincere","(形)誠実な；心からの"],["slavery","(名)奴隷制度；奴隷状態"],["slight","(形)わずかな、(名)侮辱、(vt.)軽んじる"],["snap","(vi.)ぽきっと折れる；急に言う、(vt.)折る；写真を撮る、(名)パチンという音；スナップ写真"],["so-called","(形)いわゆる"],["soak","(vt.)浸す；濡らす、(vi.)浸る；しみ込む"],["soar","(vi.)舞い上がる；急上昇する"],["socially","(副)社会的に；社交的に"],["sole","(形)唯一の、(名)足の裏；靴底；ヒラメ"],["sophisticated","(形)洗練された；高度な；複雑な"],["sorrow","(名)悲しみ；悲哀"],["sparkle","(vi.)きらめく、(名)きらめき"],["sphere","(名)球体；領域；範囲"],["spiritual","(形)精神的な；霊的な；宗教的な"],["split","(vt.)分ける；割る、(vi.)分かれる；裂ける、(名)分裂；分割"],["spouse","(名)配偶者"],["spur","(名)拍車；刺激、(vt.)駆り立てる；促進する"],["stable","(形)安定した、(名)厩舎"],["stake","(名)杭；賭け金；利害関係、(vt.)賭ける；杭で支える"],["statistics","(名)統計；統計学"],["steadily","(副)着実に；絶えず"],["stem","(名)茎；幹、(vi.)由来する、(vt.)食い止める"],["stern","(形)厳しい；厳格な"],["stiff","(形)硬い；凝った；堅苦しい"],["stir","(vt.)かき混ぜる；奮い立たせる、(vi.)動く；目覚める、(名)かき混ぜること；騒ぎ"],["strain","(名)負担；緊張；株、(vt.)痛める；張る、(vi.)努力する；引っ張る"],["strategy","(名)戦略；方策"],["strengthen","(vt.)強くする；強化する、(vi.)強くなる"],["strike","(vt.)打つ；襲う；思いつく、(vi.)打つ；ストライキをする、(名)打撃；ストライキ"],["stroke","(名)打撃；脳卒中；一筆；なでること、(vt.)なでる"],["struggle with","(句動)～と闘う；～に苦労する"],["stubborn","(形)頑固な；しつこい"],["subsequent","(形)その後の；次の"],["sue","(vt.)訴える、(vi.)訴訟を起こす"],["suffering","(名)苦しみ；苦痛"],["sufficient","(形)十分な"],["suicide","(名)自殺"],["supplement","(名)補足；サプリメント、(vt.)補う"],["supreme","(形)最高の；至高の"],["suspend","(vt.)一時停止する；停学・停職にする；吊るす"],["suspicious","(形)疑わしい；疑い深い"],["sustainable","(形)持続可能な"],["swallow","(vt.)飲み込む；うのみにする、(vi.)飲み込む、(名)飲み込むこと；ツバメ"],["swear","(vi.)誓う；ののしる、(vt.)誓って言う"],["sweep","(vt.)掃く；一掃する、(vi.)さっと動く、(名)掃くこと；一掃"],["symmetry","(名)対称；均衡"],["sympathy","(名)同情；共感；賛同"],["symptom","(名)症状；徴候"],["temporarily","(副)一時的に"],["terminology","(名)用語；専門用語体系"],["terror","(名)恐怖；テロ"],["therapy","(名)治療；療法"],["think over","(句動)よく考える"],["thorough","(形)徹底した；完全な"],["thrust","(vt.)突き刺す；押し込む、(vi.)突く；押し進む、(名)突き；推進力；要点"],["tide","(名)潮；潮流；流れ"],["tissue","(名)組織；ティッシュペーパー"],["toll","(名)通行料；犠牲者数；悪影響、(vt.)鐘を鳴らす、(vi.)鐘が鳴る"],["toxic","(形)有毒な"],["tragedy","(名)悲劇；惨事"],["trait","(名)特性；特徴"],["transaction","(名)取引；処理"],["transform","(vt.)変える；変形させる、(vi.)変わる"],["transition","(名)移行；遷移"],["tremendous","(形)途方もない；素晴らしい"],["tribe","(名)部族；種族"],["trigger","(名)引き金；きっかけ、(vt.)引き起こす"],["tuition","(名)授業料；指導"],["turn in","(句動)提出する；寝る；引き渡す"],["ultimate","(形)究極の；最終の、(名)究極のもの"],["unbelievable","(形)信じられない"],["undergo","(vt.)受ける；経験する"],["undertake","(vt.)引き受ける；着手する"],["universal","(形)普遍的な；万能の、(名)普遍概念"],["urge","(vt.)促す；強く勧める、(名)衝動；強い欲求"],["vaccine","(名)ワクチン"],["vague","(形)漠然とした；あいまいな"],["vanish","(vi.)消える；消滅する"],["variation","(名)変化；変異；バリエーション"],["venture","(名)冒険的事業；ベンチャー、(vi.)思い切って行く、(vt.)あえて言う；賭ける"],["verbal","(形)言葉の；口頭の"],["vessel","(名)船；容器；血管"],["vice","(名)悪徳；欠点；万力"],["violate","(vt.)違反する；侵害する"],["virtually","(副)実質的に；ほぼ"],["virtue","(名)美徳；長所"],["vivid","(形)鮮やかな；生き生きした"],["voluntarily","(副)自発的に；任意に"],["vow","(名)誓い、(vt.)誓う、(vi.)誓いを立てる"],["vulnerable","(形)傷つきやすい；弱い；脆弱な"],["wage","(名)賃金、(vt.)戦争などを行う"],["welfare","(名)福祉；幸福"],["well off","(形)裕福な；恵まれている"],["whereas","(接)～であるのに対して；一方"],["whisper","(vi.)ささやく、(vt.)ささやく、(名)ささやき"],["whistle","(vi.)口笛を吹く；笛を鳴らす、(vt.)口笛で吹く、(名)口笛；笛"],["wildlife","(名)野生生物"],["withdraw","(vt.)引っ込める；撤回する；引き出す、(vi.)退く；引きこもる"],["within reach","(前置詞句)手の届く範囲に；達成可能な"],["wrap","(vt.)包む；巻く、(vi.)巻きつく、(名)ラップ；ショール"],["yield","(vt.)生む；譲る、(vi.)屈する；譲る、(名)収穫高；利回り"]]},{"key":"長文対策","label":"長文対策","items":[["make sense","(熟)意味が通る、理にかなう"],["take a chance","(熟)思い切ってやってみる、賭けに出る"],["above all else","(熟)何よりもまず"],["all or nothing","(熟)すべてか無か、一か八か"],["all the best","(熟)幸運を祈ります、お元気で"],["all the better","(熟)なおさら良い、ますます良い"],["all the more","(熟)ますます、なおさら"],["all the way","(熟)ずっと、はるばる、最後まで"],["anything but","(熟)決して〜でない、〜どころではない"],["as a general rule","(熟)一般に、概して"],["as far as","(接句)〜する限り、〜まで"],["as follows","(熟)次のとおり"],["as long as","〜する限り、〜さえすれば"],["as though","まるで〜かのように"],["as well as","(接句)〜だけでなく、〜と同様に"],["back and forth","(熟)行ったり来たり、前後に"],["bit by bit","(熟)少しずつ"],["change your mind","(熟)考えを変える"],["do a lot of harm","(熟)大きな害を与える"],["ever since","(接句)〜以来ずっと、それ以来"],["find your way","(熟)道を見つける、たどり着く、うまくやっていく"],["for fear of","(接句)〜するといけないので、〜を恐れて"],["for instance","(熟)例えば"],["find fault","(熟)あら探しをする、文句を言う"],["graduate from","(熟)〜を卒業する"],["have difficulty","(熟)苦労する、困難がある"],["how come","(熟)なぜ、どうして"],["in case","〜の場合に備えて、もし〜なら"],["in which case","(熟)その場合には、そうなれば"],["keep your word","(熟)約束を守る"],["kill time","(熟)時間をつぶす"],["left over","(形句)残りの、余った"],["lift across","(熟)持ち上げて向こうへ渡す"],["lose sight of","(熟)見失う（lose sight of）"],["make a living","(熟)生計を立てる"],["make a mess","(熟)散らかす、台無しにする"],["make a move","(熟)行動を起こす、動き出す"],["make herself heard","(熟)自分の意見を聞いてもらう、声を届かせる"],["make his way through","(熟)〜を通って進む"],["make sure","(熟)確かめる、必ず〜する"],["meet needs","(熟)ニーズを満たす"],["more or less","(熟)多かれ少なかれ、ほぼ"],["no matter what","(熟)何があっても、たとえ何が起きても"],["no telling where","(熟)どこか分からない（there is no telling where）"],["now and then","(熟)時々"],["off duty","(形句)非番で、勤務時間外で"],["on end","(副句)続けて、立てて"],["on his own","(副句)自分で、一人で"],["on the air","(副句)放送中で"],["on the contrary","(副句)それどころか、反対に"],["on the go","(副句)忙しく動き回って"],["on the spot","(副句)その場で、即座に"],["on the whole","(副句)全体として、概して"],["over time","(副句)時間とともに、やがて"],["pay attention","(熟)注意を払う（pay attention to）"],["safe and sound","(熟)無事に、無傷で"],["see in","(熟)〜の中に見る、〜に見いだす"],["sooner or later","(熟)遅かれ早かれ、いずれ"],["stand still","(熟)じっと立っている、静止する"],["take his turn at","(熟)順番に〜する、自分の番で〜する"],["threaten to","(熟)〜すると脅す、〜しそうである"],["however","(副)しかしながら"],["order","(名)順序；注文；命令、(vt.)注文する；命じる"],["sale","(名)販売、売上、セール"],["government","(名)政府"],["business","(名)仕事、商売、会社、業務"],["used to","(熟語)以前は〜したものだ"],["develop","(vt./vi.)発展する；開発する；発達する"],["product","(名)製品、産物、結果"],["cart","(名)カート、手押し車"],["suggest","(vt.)提案する、示唆する"],["cause","(vt.)引き起こす、原因となる"],["beard","(名)あごひげ"],["environment","(名)環境、周囲の状況"],["increase","(vt./vi.)増える；増やす、(名)増加"],["item","(名)品目；項目"],["report","(名)報告、レポート、報道、(vt./vi.)報告する、報道する"],["result","(名)結果、成果、(vi.)結果として生じる"],["brain","(名)脳、頭脳"],["design","(名)デザイン；設計、(vt.)設計する"],["improve","(vt./vi.)改善する；上達する"],["reduce","(vt./vi.)減らす、減る、削減する"],["electronic","(形)電子の、(名)電子機器"],["department","(名)部門；学部；売り場"],["produce","(vt.)生産する、生み出す、作る"],["provide","(vt.)提供する、供給する、備える"],["protect","(vt.)守る、保護する"],["solar","(形)太陽の、太陽光の"],["discount","(名)割引、(vt.)割り引く"],["culture","(名)文化"],["damage","(名)損害、(vt.)損なう"],["sign","(名)標識、合図、兆候、(vt./vi.)署名する"],["staff","(名)職員、スタッフ"],["community","(名)地域社会；共同体"],["go on","(句動)続ける／続く；起こる"],["reason","(名)理由、理性、(vt./vi.)推論する、説得する"],["receive","(vt.)受け取る、受ける、迎える"],["space","(名)空間、宇宙、場所"],["sticker","(名)シール、ステッカー"],["effect","(名)効果、影響、結果"],["pollution","(名)汚染、公害"],["support","(vt.)支える、支援する、(名)支援"],["as a result","その結果"],["mall","(名)ショッピングモール"],["password","(名)パスワード；合言葉"],["ancient","(形)古代の、昔の"],["cancel","(vt.)取り消す、キャンセルする"],["offer","(vt.)申し出る；提供する、(名)申し出；提案"],["benefit","(名)利益、恩恵、給付、(vt./vi.)利益を得る・もたらす"],["campus","(名)キャンパス、構内"],["character","(名)登場人物、性格、文字"],["expert","(名)専門家、(形)熟練した、専門の"],["lead","(vt./vi.)導く；率いる、(名)先頭；手がかり"],["patient","(名)患者、(形)辛抱強い"],["pigeon","(名)ハト"],["recycle","(vt.)リサイクルする、再利用する"],["research","(名)研究、調査、(vt./vi.)研究する、調査する"],["researcher","(名)研究者、調査員"],["solve","(vt.)解く、解決する"],["control","(名)制御；管理、(vt.)制御する；支配する"],["look forward to","(句動)〜を楽しみに待つ"],["panel","(名)パネル；委員会；討論者団"],["system","(名)制度、システム、体系"],["technology","(名)科学技術、テクノロジー"],["yet","(副)まだ；すでに、(接)しかし"],["bill","(名)請求書、紙幣、法案、(vt.)請求する"],["boss","(名)上司、ボス"],["certain","(形)ある、特定の、確かな"],["chance","(名)機会、可能性、偶然"],["electricity","(名)電気、電力"],["share","(vt./vi.)共有する、分かち合う、(名)分け前"],["shopper","(名)買い物客"],["skill","(名)技能、技術"],["volunteer","(名)ボランティア、(vi.)志願する"],["disease","(名)病気"],["fear","(名)恐れ、不安、(vt.)恐れる"],["find out","(句動)調べて知る／見つけ出す"],["in fact","実際は／実のところ"],["natural","(形)自然の；当然の；生まれつきの"],["novel","(名)小説、(形)斬新な；目新しい"],["recent","(形)最近の、近ごろの"],["record","(名)記録、レコード、経歴、(vt.)記録する、録音する"],["save","(vt./vi.)救う、節約する、ためる"],["schedule","(名)予定表、スケジュール、(vt.)予定する"],["serve","(vt./vi.)仕える、出す、務める"],["instead of","〜の代わりに"],["original","(形)元の；独創的な、(副)もともとは、(名)原作；原本"],["perform","(vt./vi.)行う；演じる；演奏する"],["public","(形)公共の、公の、(名)一般の人々、大衆"],["realize","(vt.)気づく、理解する、実現する"],["repair","(vt.)修理する、直す、(名)修理、修繕"],["according to","〜によると／〜によれば"],["announcement","(名)発表、お知らせ"],["anymore","(副)もう〜ない"],["available","(形)利用できる、入手できる"],["contact","(名)連絡；接触、(vt.)連絡する"],["elderly","(形)高齢の、(名)高齢者"],["heat","(名)熱、暑さ、(vt./vi.)熱する、暖める"],["hike","(vi.)ハイキングする、(名)ハイキング"],["law","(名)法律；法則"],["practice","(名)練習、実践、慣習、(vt./vi.)練習する、実践する"],["professor","(名)教授"],["rather","(副)むしろ、かなり、どちらかといえば"],["remove","(vt.)取り除く、移す、脱ぐ"],["set up","(句動)設立する／設置する／準備する"],["spread","(vt./vi.)広がる、広める、(名)広がり"],["statement","(名)陳述、声明、明細書"],["whale","(名)クジラ"],["advertise","(vt./vi.)宣伝する、広告する"],["consider","(vt.)考慮する；みなす"],["deliver","(vt.)配達する；届ける"],["e-bike","(名)電動自転車"],["entrance","(名)入口、入場、入学"],["graduate","(vi.)卒業する"],["interview","(名)面接；インタビュー、(vt.)面接する"],["invent","(vt.)発明する"],["ma'am","(名)奥様；女性への呼びかけ"],["musician","(名)音楽家；ミュージシャン"],["part-time","(形)パートタイムの、(副)パートタイムで"],["post","(名)郵便、投稿、職、(vt.)投稿する、送る、掲示する"],["power","(名)力、権力、電力、(vt.)動力を供給する"],["rare","(形)まれな、珍しい"],["recommend","(vt.)勧める、推薦する"],["safety","(名)安全"],["seem","(vi.)〜のように思われる"],["tourism","(名)観光、観光業"],["application","(名)申込み、応用、アプリ"],["apply","(vt./vi.)申し込む、適用する"],["bench","(名)ベンチ、長いす"],["challenge","(名)挑戦、課題、(vt.)挑む、異議を唱える"],["detail","(名)詳細；細部"],["nearby","(副)近くに、(形)近くの"],["notice","(vt.)気づく；注意する"],["outdoor","(形)屋外の、(副)屋外で"],["regular","(形)規則的な、通常の、常連の、(名)常連客、正規兵"],["serious","(形)真剣な、深刻な"],["shape","(名)形、(vt.)形作る"],["sunlight","(名)日光"],["survive","(vt./vi.)生き残る、生き延びる"],["therefore","(副)したがって、それゆえ"],["unfortunately","(副)残念ながら"],["ability","(名)能力"],["battery","(名)電池、バッテリー"],["comic","(名)漫画、(形)喜劇の；滑稽な"],["condition","(名)状態；条件"],["conference","(名)会議；学会"],["encourage","(vt.)励ます、促す、奨励する"],["feed","(vt./vi.)餌をやる、食べさせる、供給する、(名)餌"],["goal","(名)目標、ゴール"],["grocery","(名)食料品、食料品店"],["illness","(名)病気"],["pattern","(名)模様；型；傾向"],["pick up","(句動)拾う／迎えに行く／身につける"],["population","(名)人口、住民数"],["pot","(名)鍋、壺、鉢、植木鉢、(形)鉢植えの"],["presentation","(名)発表、プレゼンテーション、提示"],["reservation","(名)予約、留保、居留地、疑念"],["tournament","(名)トーナメント、大会"],["traditional","(形)伝統的な"],["attack","(vt.)攻撃する、(名)攻撃"],["ballet","(名)バレエ"],["cafeteria","(名)食堂、カフェテリア"],["career","(名)職業、経歴、キャリア"],["cloth","(名)布、衣類（clothing）"],["communication","(名)意思疎通；通信"],["convenience","(名)便利さ；便宜"],["costume","(名)衣装；服装"],["data","(名)データ"],["decision","(名)決定"],["dining","(名)食事、(形)食堂の"],["distance","(名)距離"],["downtown","(副)中心街へ・で、(名)中心街、(形)中心街の"],["economy","(名)経済、節約、効率"],["effort","(名)努力、骨折り"],["exact","(形)正確な、厳密な、(副)正確に、まさに"],["fee","(名)料金、手数料、入場料"],["gas","(名)ガス、気体、ガソリン"],["likely","(形)ありそうな、(副)たぶん"],["location","(名)場所；位置"],["movement","(名)動き；運動；動向"],["opinion","(名)意見；見解"],["ordinary","(形)普通の；通常の"],["plastic","(名)プラスチック、(形)プラスチック製の"],["rise","(vi.)上がる、上昇する、起きる、(名)上昇、増加"],["speech","(名)演説、話し方、発話"],["spot","(名)場所、点、(vt.)見つける"],["steal","(vt.)盗む"],["various","(形)さまざまな"],["view","(名)眺め；見解、(vt.)見る；みなす"],["wonder","(vt./vi.)不思議に思う；～かなと思う、(名)驚き；驚異"],["announce","(vt.)発表する、知らせる"],["attitude","(名)態度、姿勢"],["bone","(名)骨"],["championship","(名)選手権、優勝"],["coach","(名)コーチ、監督、長距離バス、(vt.)指導する"],["cotton","(名)綿、(形)綿の"],["coworker","(名)同僚"],["death","(名)死"],["direction","(名)方向；指示"],["document","(名)文書；書類"],["electric","(形)電気の、電動の"],["feather","(名)羽、羽毛"],["gallery","(名)美術館、ギャラリー"],["guide","(vt.)案内する、導く"],["huge","(形)巨大な"],["image","(名)画像；イメージ；印象"],["immediately","(副)すぐに"],["indoor","(形)屋内の、(副)屋内で"],["interest","(名)興味；関心；利息"],["kettle","(名)やかん；ケトル"],["license","(名)免許；許可証、(vt.)許可する"],["manage","(vt./vi.)管理する；何とかやり遂げる"],["marathon","(名)マラソン"],["medical","(形)医療の；医学の"],["national","(形)国家の；全国的な；国立の"],["neighborhood","(名)近所；地域"],["option","(名)選択肢；選択"],["owner","(名)所有者；持ち主"],["period","(名)期間；時代；授業時間"],["planet","(名)惑星"],["seed","(名)種、種子"],["shave","(vt./vi.)ひげをそる、そる"],["shoot","(vt./vi.)撃つ、撮影する、(名)新芽、撮影"],["stadium","(名)スタジアム、競技場"],["superhero","(名)スーパーヒーロー"],["tale","(名)物語、話"],["trade","(vt./vi.)取引する、貿易する、(名)貿易"],["transfer","(vt./vi.)移る、乗り換える、移す、(名)移転、乗り換え"],["treatment","(名)治療；扱い；処理"],["unable","(形)～できない"],["unlike","(前)～と違って"],["variety","(名)多様性；種類"],["weapon","(名)武器"],["addition","(名)追加、加算"],["advantage","(名)利点、有利な点"],["author","(名)著者、作家"],["belong to","(句動)〜に属する／〜のものである"],["block","(名)塊、街区、建物、(vt.)ふさぐ、妨げる"],["board","(名)板、掲示板、委員会、(vt.)乗り込む"],["chef","(名)シェフ、料理長"],["childhood","(名)子供時代、幼少期"],["choice","(名)選択、選択肢"],["code","(名)コード、規則、暗号"],["complain","(vi.)苦情を言う；不平を言う"],["counter","(名)カウンター；窓口"],["delivery","(名)配達"],["depend","(vi.)依存する；～による"],["dollhouse","(名)人形の家"],["efficient","(形)効率的な、有能な"],["fry","(vt./vi.)揚げる、炒める、(名)フライドポテト"],["god","(名)神"],["industry","(名)産業；工業"],["instance","(名)例；事例；場合"],["international","(形)国際的な"],["leader","(名)指導者；リーダー"],["limit","(名)限界；制限、(vt.)制限する"],["mayor","(名)市長"],["memory","(名)記憶；思い出"],["mix","(vt./vi.)混ぜる；混ざる、(名)混合"],["nowadays","(副)近ごろは；今日では"],["performance","(名)公演；演奏；業績；性能"],["powerful","(形)力強い、強力な"],["present","(vt.)提示する、発表する、贈る、(形)現在の、出席している、(名)現在、贈り物"],["private","(形)私的な、民間の、個人の、(名)二等兵"],["quality","(名)質、品質、特性、(形)良質の"],["quit","(vt./vi.)やめる、辞める、去る"],["rugby","(名)ラグビー"],["scared","(形)怖がって、おびえて"],["separate","(形)別々の、(vt./vi.)分ける、分かれる、(副)別々に"],["stress","(名)ストレス、強調、(vt.)強調する"],["strict","(形)厳しい、厳格な"],["supply","(名)供給、供給品、(vt.)供給する"],["take care of","(句動)〜の世話をする／〜を担当する"],["talent","(名)才能、才能のある人"],["transportation","(名)輸送、交通機関"],["underwater","(形)水中の、(副)水中で"],["unusual","(形)普通でない；珍しい"],["waste","(vt.)無駄にする、(名)無駄；廃棄物、(形)廃棄の"],["wheel","(名)車輪；ハンドル、(vt.)回す；押して運ぶ"],["worth","(形)～の価値がある、(名)価値"],["afford","(vt.)〜する（買う）余裕がある"],["apply for","(句動)〜に応募する／申し込む"],["ATM","(名)現金自動預け払い機"],["attraction","(名)魅力、観光名所"],["audience","(名)観客、聴衆"],["birth","(名)誕生、出産"],["blood","(名)血、血液"],["burn","(vt./vi.)燃える、燃やす、やけどする"],["cave","(名)洞窟"],["co-worker","(名)同僚"],["congratulations","(名)おめでとう；祝い"],["credit","(名)信用；単位；クレジット"],["crime","(名)犯罪"],["crowd","(名)群衆"],["cycle","(名)自転車；周期、(vi.)自転車に乗る"],["cycling","(名)サイクリング"],["depend on","(句動)〜に頼る／〜次第である"],["due","(形)予定の、期限の、当然の"],["earthquake","(名)地震"],["escape","(vt./vi.)逃げる、免れる、(名)逃亡、脱出"],["exhibition","(名)展覧会、展示"],["face","(vt.)直面する、向く、(名)顔、表面"],["fairy","(名)妖精、(形)妖精の"],["female","(形)女性の、雌の、(名)女性、雌"],["fit","(vt./vi.)合う、合致する、(形)健康な、適した"],["float","(vt./vi.)浮かぶ、漂う"],["focus","(vt./vi.)集中する、焦点を合わせる、(名)焦点、中心"],["fold","(vt./vi.)折る、たたむ"],["fortunately","(副)幸運にも"],["freedom","(名)自由"],["give up","(句動)あきらめる／やめる"],["half-day","(形)半日の、(名)半日"],["high-quality","(形)高品質の"],["hockey","(名)ホッケー"],["lately","(副)最近"],["lifestyle","(名)生活様式；ライフスタイル"],["literature","(名)文学；文献"],["log","(名)丸太；記録、(vt.)記録する"],["lonely","(形)寂しい；孤独な"],["nervous","(形)緊張した；不安な；神経の"],["object","(名)物；物体；目的、(vi.)反対する"],["pack","(vt./vi.)詰める；荷造りする、(名)包み；パック"],["platform","(名)プラットフォーム；演壇；基盤"],["position","(名)位置、地位、立場、(vt.)配置する"],["reach","(vt./vi.)着く、届く、手を伸ばす、達成する、(名)届く範囲"],["refrigerator","(名)冷蔵庫"],["regularly","(副)定期的に、規則正しく"],["reporter","(名)記者、リポーター"],["reuse","(vt.)再利用する"],["scary","(形)怖い、恐ろしい"],["scene","(名)場面、景色、現場"],["search","(vt./vi.)探す、検索する、(名)捜索、検索"],["secret","(形)秘密の、(名)秘密"],["situation","(名)状況、事態"],["software","(名)ソフトウェア"],["someday","(副)いつか"],["sunflower","(名)ヒマワリ"],["surf","(vi.)サーフィンをする、(名)波乗り、波"],["teammate","(名)チームメイト"],["temple","(名)寺院、神殿"],["throat","(名)のど"],["transport","(vt.)輸送する、(名)輸送、交通機関"],["trash","(名)ごみ、(vt.)捨てる"],["treat","(vt.)扱う；治療する；おごる、(名)ごちそう；楽しみ"],["unpopular","(形)人気のない"],["version","(名)版；バージョン；解釈"],["violent","(形)暴力的な；激しい"],["wave","(名)波；手振り、(vt./vi.)手を振る；揺れる"],["a number of","多くの〜"],["actual","(形)実際の"],["agent","(名)代理人、エージェント、薬剤"],["approach","(vt./vi.)近づく、取り組む、(名)接近、方法"],["assistant","(名)助手、店員、(形)補助の"],["attractive","(形)魅力的な"],["avenue","(名)大通り"],["average","(形)平均の、普通の、(名)平均、(vt./vi.)平均する、平均〜である"],["avoid","(vt.)避ける"],["aware","(形)気づいている"],["beauty","(名)美しさ、美人"],["boil","(vt./vi.)沸く、ゆでる"],["box","(名)箱、ボクシング"],["breathing","(名)呼吸"],["businessman","(名)実業家、ビジネスマン"],["captain","(名)船長、機長、キャプテン、隊長"],["challenging","(形)やりがいのある、難しい"],["citizen","(名)市民、国民"],["cleaner","(名)掃除人、洗剤、クリーナー、(形)より清潔な"],["clinic","(名)診療所、クリニック"],["coast","(名)海岸、沿岸"],["comment","(名)コメント；意見、(vi.)意見を述べる"],["coupon","(名)クーポン；割引券"],["crash","(名)衝突；墜落、(vt./vi.)衝突する"],["deal with","(句動)〜に対処する／〜を扱う"],["definitely","(副)間違いなく；確かに"],["disappointed","(形)がっかりした；失望した"],["editor","(名)編集者、編集長"],["emergency","(名)緊急事態、非常時"],["entertainment","(名)娯楽、楽しみ、もてなし"],["explanation","(名)説明、弁明"],["extremely","(副)非常に、極めて"],["familiar","(形)よく知っている、なじみ深い"],["fence","(名)柵、フェンス"],["Halloween","(名)ハロウィーン"],["hero","(名)英雄、主人公"],["honeymoon","(名)新婚旅行"],["hunt","(vt./vi.)狩る；探す、(名)狩り"],["ID","(名)身分証明書；ID"],["incorrect","(形)間違った；正しくない"],["iron","(名)鉄；アイロン、(vt.)アイロンをかける"],["jelly","(名)ゼリー；ジャム"],["knowledge","(名)知識"],["length","(名)長さ；期間"],["link","(名)つながり；リンク、(vt./vi.)結びつける"],["look after","(句動)〜の世話をする"],["mostly","(副)たいてい；主に"],["narrow","(形)狭い；細い、(vt./vi.)狭める・狭まる"],["nation","(名)国家；国民"],["nut","(名)木の実；ナッツ；ナット"],["officer","(名)警察官；役員；将校"],["organize","(vt.)組織する；整理する；準備する"],["promise","(名)約束、見込み、(vt./vi.)約束する"],["receipt","(名)領収書、レシート、受領"],["recognize","(vt.)認識する、認める、見分ける"],["remain","(vi.)残る、〜のままである"],["rider","(名)乗り手、騎手、乗客"],["roll","(vt./vi.)転がる、転がす、巻く、(名)巻いたもの"],["scenery","(名)景色、風景"],["seal","(名)アザラシ、封印、印章、(vt.)封をする"],["single","(形)単一の、独身の"],["stage","(名)舞台、段階、(vt.)上演する"],["statue","(名)像、彫像"],["store","(vt.)蓄える、保管する"],["surface","(名)表面、(vi.)表面化する"],["thanks to","〜のおかげで"],["throughout","(前)〜の間ずっと、〜全体にわたって"],["tire","(名)タイヤ、(vt.)疲れさせる"],["twin","(名)双子の一人、(形)双子の"],["unknown","(形)知られていない；不明の、(名)未知のもの"],["weekday","(名)平日"],["wire","(名)針金；電線、(vt.)配線する"],["zombie","(名)ゾンビ"],["absent","(形)欠席の、不在の"],["accountant","(名)会計士"],["acid","(名)酸、(形)酸性の"],["ahead","(副)前方に、先に"],["aim","(名)目的、狙い、(vi.)目指す"],["altogether","(副)全部で、完全に"],["apologize","(vi.)謝る"],["architect","(名)建築家"],["athlete","(名)運動選手"],["automatically","(副)自動的に"],["background","(名)背景、経歴"],["bedtime","(名)就寝時刻"],["besides","(副)その上、(前)～に加えて、～のほかに"],["brand","(名)ブランド、商標"],["builder","(名)建築業者、大工"],["casual","(形)カジュアルな、気軽な、何気ない"],["chapter","(名)章"],["charger","(名)充電器"],["cheaply","(副)安く、安価に"],["clearly","(副)明らかに、はっきりと"],["clerk","(名)店員、事務員、係員"],["click","(vt./vi.)クリックする、(名)クリック"],["colorful","(形)色鮮やかな"],["comedy","(名)喜劇；コメディー"],["contest","(名)コンテスト；競争"],["countryside","(名)田舎；田園地帯"],["crocodile","(名)ワニ"],["dinosaur","(名)恐竜"],["diving","(名)ダイビング；飛び込み"],["drama","(名)劇、ドラマ、演劇"],["edge","(名)端、縁、刃"],["elementary","(形)初歩の、基礎の、小学校の"],["enable","(vt.)可能にする、できるようにする"],["flavor","(名)味、風味"],["flow","(vi.)流れる、(名)流れ"],["folder","(名)フォルダー、書類入れ"],["for a while","しばらくの間"],["forecast","(vt.)予報する、予測する、(名)予報、予測"],["forever","(副)永遠に、ずっと"],["freeze","(vt./vi.)凍る、凍らせる"],["frequently","(副)頻繁に、しばしば"],["gasoline","(名)ガソリン"],["general","(形)一般的な、全般的な、(名)将軍"],["get used to","(熟語)〜に慣れる"],["give away","(句動)無料で配る／譲る"],["handkerchief","(名)ハンカチ"],["helmet","(名)ヘルメット"],["helpful","(形)役立つ、助けになる"],["hometown","(名)故郷；出身地"],["import","(vt.)輸入する、(名)輸入；輸入品"],["in spite of","〜にもかかわらず"],["independent","(形)独立した"],["inexpensive","(形)安価な；高くない"],["injure","(vt.)けがをさせる"],["instruction","(名)指示；説明；説明書"],["jewelry","(名)宝石類；アクセサリー"],["joy","(名)喜び"],["karate","(名)空手"],["kimono","(名)着物；キモノ"],["laboratory","(名)実験室；研究室"],["laundry","(名)洗濯物；洗濯"],["learner","(名)学習者"],["listener","(名)聞き手；リスナー"],["mailbox","(名)郵便受け；メールボックス"],["mainly","(副)主に"],["marriage","(名)結婚"],["mascot","(名)マスコット"],["matter","(名)事柄；問題、(vi.)重要である"],["microwave","(名)電子レンジ、(形)電子レンジの"],["minus","(前)～を引いて、(形)マイナスの、(名)マイナス"],["musical","(形)音楽の；ミュージカルの"],["naturally","(副)当然ながら；自然に；生まれつき"],["noodle","(名)麺；ヌードル"],["northern","(形)北の；北部の"],["one-day","(形)1日の；日帰りの"],["pain","(名)痛み；苦痛"],["participate","(vi.)参加する；関与する"],["peanut","(名)ピーナッツ；落花生"],["physical","(形)身体の；物理的な；物質的な"],["pill","(名)錠剤；丸薬"],["pilot","(名)パイロット；操縦士、(vt.)操縦する"],["pleased","(形)喜んで；うれしい"],["plenty","(名)豊富；たくさん、(形)十分な、(副)十分に"],["positive","(形)前向きな、積極的な；陽性の、(名)陽性"],["possibly","(副)もしかすると、たぶん"],["potential","(形)潜在的な、可能性のある、(名)潜在能力、可能性"],["principal","(形)主要な、(名)校長、元金、本人"],["progress","(名)進歩、進展、(vi.)進歩する、進む"],["properly","(副)適切に、きちんと、正しく"],["proud","(形)誇りに思う、自慢の"],["put together","(句動)組み立てる／まとめる"],["recipe","(名)レシピ、作り方、秘訣"],["refer","(vt./vi.)言及する、参照する、差し向ける"],["region","(名)地域、地方、領域"],["relationship","(名)関係、人間関係、恋愛関係"],["reply","(vi.)返事をする、答える、(名)返事、回答"],["request","(名)要請、依頼、リクエスト、(vt.)要請する、依頼する"],["run out of","(句動)〜を使い果たす／〜がなくなる"],["sailor","(名)船員、水夫"],["salesperson","(名)販売員"],["schoolwork","(名)学校の勉強、宿題"],["semester","(名)学期"],["settle","(vt./vi.)解決する、定住する、落ち着く"],["shrimp","(名)エビ"],["sightseeing","(名)観光"],["silk","(名)絹、シルク"],["simply","(副)単に、簡単に"],["six-year-old","(形)6歳の、(名)6歳児"],["slide","(名)滑り台、スライド、(vt./vi.)滑る"],["specialize","(vi.)専門とする"],["steam","(名)蒸気、湯気、(vt./vi.)蒸す、蒸気を出す"],["steel","(名)鋼、鉄鋼"],["stereo","(名)ステレオ、(形)ステレオの"],["stick","(vt./vi.)くっつく、刺す、(名)棒"],["stream","(名)小川、流れ、(vi.)流れる"],["sudden","(形)突然の"],["sunrise","(名)日の出"],["take part in","(句動)〜に参加する"],["take up","(句動)始める（趣味など）／占める"],["target","(名)目標、標的、(vt.)対象とする"],["task","(名)仕事、課題、タスク"],["tasty","(形)おいしい"],["three-day","(形)3日間の"],["tiny","(形)とても小さい"],["tobacco","(名)タバコ"],["tongue","(名)舌、言語"],["tough","(形)大変な、丈夫な、厳しい"],["track","(名)線路、跡、曲、(vt.)追跡する"],["traveler","(名)旅行者"],["trend","(名)傾向；流行"],["triangle","(名)三角形"],["tutor","(名)家庭教師；個別指導者、(vt./vi.)個別指導する"],["unnecessary","(形)不必要な"],["upset","(形)動揺した；腹を立てた、(vt.)動揺させる、(名)動揺"],["username","(名)ユーザー名"],["vegetarian","(名)菜食主義者、(形)菜食の"],["visa","(名)ビザ；査証"],["vocabulary","(名)語彙"],["wing","(名)翼；羽根；棟"],["workday","(名)勤務日；平日"],["workshop","(名)作業場；講習会"],["x-ray","(名)X線；レントゲン写真、(vt.)X線で調べる"],["year-old","(形)～歳の"],["academy","(名)専門学校、学園"],["accommodation","(名)宿泊施設"],["accurate","(形)正確な"],["adapt","(vt./vi.)適応する、適応させる"],["advance","(vt./vi.)進む、進める、(形)上級の"],["advise","(vt.)助言する、勧める"],["anniversary","(名)記念日"],["annual","(形)年1回の、年間の"],["anxious","(形)心配な、不安な"],["anytime","(副)いつでも"],["awake","(形)目覚めている"],["award","(名)賞、(vt.)授与する"],["backyard","(名)裏庭"],["baggage","(名)手荷物"],["beg","(vt./vi.)懇願する、物乞いする"],["behavior","(名)行動、振る舞い"],["belief","(名)信念、信仰"],["bestseller","(名)ベストセラー"],["biology","(名)生物学"],["border","(名)国境、境界、縁"],["break up","(句動)別れる／解散する／砕ける"],["breathe","(vt./vi.)呼吸する"],["brush","(名)ブラシ、筆、(vt.)磨く、払う"],["businesspeople","(名)実業家たち、ビジネスパーソン"],["businesswoman","(名)女性実業家"],["calm","(形)穏やかな、落ち着いた、(vt./vi.)落ち着かせる"],["calorie","(名)カロリー"],["camel","(名)ラクダ"],["capital","(名)首都、資本、大文字、(形)首都の"],["cashier","(名)レジ係、会計係"],["celebration","(名)祝い、祝賀行事"],["ceremony","(名)式典、儀式"],["champion","(名)優勝者、チャンピオン"],["chest","(名)胸、箱、たんす"],["cigarette","(名)たばこ、紙巻きたばこ"],["clever","(形)賢い、巧みな"],["climate","(名)気候"],["climber","(名)登山者、クライマー"],["clue","(名)手がかり、ヒント"],["comfortably","(副)快適に；楽に"],["competitor","(名)競争相手；競技者"],["confident","(形)自信のある；確信している"],["connect with","(句動)〜とつながる／連絡を取る"],["creative","(形)創造的な"],["cupboard","(名)食器棚；戸棚"],["curious","(形)好奇心の強い；知りたがる"],["dangerously","(副)危険なほどに；危うく"],["daytime","(名)昼間"],["decorate","(vt.)飾る；装飾する"],["designer","(名)デザイナー；設計者"],["diet","(名)食事；ダイエット"],["dislike","(vt.)嫌う、(名)嫌い"],["dormitory","(名)寮、寄宿舎"],["eagle","(名)ワシ"],["employ","(vt.)雇う、用いる"],["employment","(名)雇用、仕事"],["ending","(名)結末、終わり"],["engine","(名)エンジン、機関"],["enjoyable","(形)楽しい、愉快な"],["equal","(形)等しい、平等な、(vt.)等しい、匹敵する"],["error","(名)誤り、エラー"],["excitement","(名)興奮、わくわく感"],["explore","(vt.)探検する、調べる、探究する"],["fairly","(副)かなり、公平に"],["family-sized","(形)家族向けサイズの"],["fashionable","(形)流行の、おしゃれな"],["fault","(名)欠点、責任、故障"],["fill out","(句動)記入する（用紙に）"],["fill with","(句動)〜で満たす／〜でいっぱいになる"],["first-year","(形)1年生の、初年度の"],["fisherman","(名)漁師、釣り人"],["frame","(名)枠、額縁、骨組み、(vt.)組み立てる、枠に入れる"],["friendship","(名)友情、友人関係"],["full-size","(形)実物大の、通常サイズの"],["full-time","(形)常勤の、フルタイムの、(副)常勤で"],["fully","(副)完全に、十分に"],["gentle","(形)穏やかな、優しい"],["gentleman","(名)紳士、男性（丁寧な言い方）"],["good-looking","(形)魅力的な、美形の"],["graduation","(名)卒業"],["Greek","(形)ギリシャの、(名)ギリシャ語、ギリシャ人"],["guitarist","(名)ギタリスト"],["half-price","(形)半額の、(副)半額で"],["handle","(vt.)扱う、対処する、(名)取っ手"],["handmade","(形)手作りの"],["handwriting","(名)手書き、手書き文字"],["happily","(副)幸せに、喜んで"],["happiness","(名)幸福"],["hardly","(副)ほとんど〜ない"],["height","(名)高さ、身長"],["hide","(vt./vi.)隠れる、隠す"],["highway","(名)幹線道路、高速道路"],["hip-hop","(名)ヒップホップ"],["homestay","(名)ホームステイ"],["honestly","(副)正直に；本当に"],["housekeeper","(名)家政婦；清掃担当者"],["identify","(vt.)特定する；識別する"],["illegal","(形)違法な；不法な"],["injury","(名)けが；負傷"],["ink","(名)インク"],["introduction","(名)紹介；導入；序論"],["invitation","(名)招待"],["jog","(vi.)ジョギングする"],["jungle","(名)ジャングル；密林"],["language exchange","(名)言語交換"],["lifeguard","(名)ライフガード；救命員"],["lifetime","(名)生涯；一生、(形)生涯の"],["lizard","(名)トカゲ"],["locally","(副)地元で；局所的に"],["lock","(vt./vi.)鍵をかける、(名)鍵；錠"],["logo","(名)ロゴ；商標"],["loudly","(副)大声で"],["maple","(名)カエデ；メープル"],["mask","(名)マスク；仮面、(vt.)覆い隠す"],["mate","(名)仲間；相方；配偶者"],["mathematics","(名)数学"],["mention","(vt.)言及する、(名)言及"],["messy","(形)散らかった；汚い"],["method","(名)方法"],["misunderstand","(vt.)誤解する"],["motorbike","(名)オートバイ"],["nap","(名)昼寝；うたた寝、(vi.)昼寝する"],["normally","(副)通常は；普通は"],["package","(名)小包；包装、(vt.)包装する"],["path","(名)小道；進路"],["pay back","(句動)返済する／仕返しする"],["payment","(名)支払い；支払額"],["performer","(名)演奏者；出演者"],["permanent","(形)永続的な；常設の"],["photographer","(名)写真家；カメラマン"],["photography","(名)写真撮影；写真術"],["pick out","(句動)選ぶ／見分ける"],["pizzeria","(名)ピザ店"],["plenty of","多くの〜／十分な〜"],["politics","(名)政治、政治学"],["practical","(形)実用的な、実際的な"],["pregnant","(形)妊娠している"],["press","(vt./vi.)押す、圧力をかける、(名)報道機関、印刷機"],["previous","(形)前の、以前の"],["prince","(名)王子、皇太子"],["protection","(名)保護、防御"],["pumpkin","(名)カボチャ"],["purse","(名)財布、ハンドバッグ、賞金、(vt.)すぼめる"],["rainbow","(名)虹"],["rat","(名)ネズミ"],["reaction","(名)反応、反動"],["recorder","(名)レコーダー、記録者；リコーダー（笛）"],["referee","(名)審判、査読者、推薦人、(vt.)審判する"],["refuse","(vt./vi.)断る、拒む"],["register","(vt./vi.)登録する、記録する、(名)登録簿、レジ"],["regular-sized","(形)通常サイズの、レギュラーサイズの"],["relative","(名)親戚、親類、(形)相対的な"],["rent","(名)家賃、賃料、(vt./vi.)借りる、貸す"],["restart","(vt./vi.)再開する、再起動する"],["risk","(名)危険、リスク、(vt.)危険を冒す"],["roast","(vt./vi.)焼く、ローストする、(名)ロースト肉、(形)焼いた"],["roommate","(名)ルームメイト、同居人"],["salesman","(名)販売員、セールスマン"],["salmon","(名)サケ"],["sample","(名)見本、試供品、標本、(vt.)試す"],["schoolchild","(名)学童、生徒"],["seashell","(名)貝殻"],["seaside","(名)海辺"],["seller","(名)売り手、販売者"],["shark","(名)サメ"],["sharp","(形)鋭い、とがった"],["shiny","(形)光る、つやのある"],["shoelace","(名)靴ひも"],["shout","(vt./vi.)叫ぶ、(名)叫び声"],["sidewalk","(名)歩道"],["sight","(名)視力、光景、見ること"],["sink","(vt./vi.)沈む、沈める"],["site","(名)場所、敷地、サイト"],["sort","(名)種類、(vt.)分類する"],["southern","(形)南の、南部の"],["souvenir","(名)土産、記念品"],["spicy","(形)辛い、香辛料の効いた"],["standard","(形)標準的な、(名)基準、標準"],["stormy","(形)嵐の、荒れ模様の"],["strangely","(副)不思議なことに、奇妙にも"],["stranger","(名)見知らぬ人、よそ者"],["strength","(名)強さ、長所"],["strongly","(副)強く、強力に"],["stylish","(形)おしゃれな、スタイリッシュな"],["suitable","(形)適した、ふさわしい"],["surround","(vt.)囲む、取り巻く"],["switch","(vt./vi.)切り替える、変わる、(名)スイッチ"],["symbol","(名)象徴、記号、シンボル"],["tag","(名)タグ、札、(vt.)タグ付けする"],["take back","(句動)取り戻す／撤回する／返品する"],["tax","(名)税金、(vt.)課税する"],["teenage","(形)10代の"],["term","(名)期間、学期、用語、(vt.)呼ぶ"],["thankful","(形)感謝している、ありがたい"],["tight","(形)きつい、(副)しっかりと"],["tower","(名)塔、(vi.)そびえる"],["trick","(名)いたずら；こつ、(vt.)だます"],["trust","(名)信頼、(vt./vi.)信頼する"],["tunnel","(名)トンネル"],["underneath","(前)～の下に、(副)下に"],["unexpected","(形)予期しない"],["unhealthy","(形)不健康な；有害な"],["unpack","(vt./vi.)荷ほどきする；取り出す"],["urgent","(形)緊急の；急を要する"],["useless","(形)役に立たない"],["user","(名)利用者"],["valuable","(形)貴重な；価値のある"],["vehicle","(名)乗り物；車両"],["villager","(名)村人"],["volume","(名)音量；量；巻"],["wake-up","(名)目覚め；起床の呼び出し、(形)目覚めの"],["warn","(vt./vi.)警告する；注意する"],["willing","(形)進んで～する；いとわない"],["wise","(形)賢い"],["in particular","特に"],["a bunch of","(フレーズ)たくさんの"],["a variety of","(フレーズ)さまざまな、種々の"],["absence","(名)不在、欠席、欠如"],["absolutely","(副)絶対に、完全に"],["according","(フレーズ)〜によれば（according to）"],["additionally","(副)さらに、加えて"],["admire","(vt.)称賛する、感心する"],["admit","(vt.)認める、入れる、(vi.)認める"],["advertising","(名)広告業、宣伝"],["affair","(名)事柄、事件、情事"],["after all","(フレーズ)結局、やはり"],["afterwards","(副)その後、後で"],["agreement","(名)合意、協定、一致"],["aircraft","(名)航空機"],["alike","(形)似ている、(副)同様に"],["along with","(前置詞句)〜と一緒に、〜に加えて"],["aloud","(副)声に出して、大声で"],["amount","(名)量、総額、(vi.)合計〜になる"],["amuse","(vt.)楽しませる、面白がらせる"],["and so on","(フレーズ)など、その他もろもろ"],["angle","(名)角度、観点"],["annoy","(vt.)いらだたせる、悩ませる"],["apology","(名)謝罪、弁明"],["appetite","(名)食欲、欲求"],["approximately","(副)おおよそ、約"],["architecture","(名)建築、建築様式"],["arrangement","(名)手配、配置、編曲、取り決め"],["as a matter of fact","(フレーズ)実は、実際のところ"],["as far as I know","(フレーズ)私の知る限りでは"],["as if","(接続詞句)まるで〜であるかのように"],["ashamed","(形)恥じて、恥ずかしく思って"],["at a loss","(フレーズ)困って、途方に暮れて"],["at a time","(フレーズ)一度に、一回に"],["at any cost","(フレーズ)どんな犠牲を払っても"],["at best","(フレーズ)よくても、せいぜい"],["at one time","(フレーズ)かつて、一度に"],["at present","(フレーズ)現在は、今のところ"],["at times","(フレーズ)時々、たまに"],["attempt","(名)試み、企て、(vt.)試みる"],["automobile","(名)自動車"],["be aware of","(句動)〜に気づいている、知っている"],["be born with","(句動)〜を持って生まれる"],["be concerned about","(句動)〜を心配している、関心がある"],["be connected to","(句動)〜につながっている、関連している"],["be familiar with","(句動)〜に精通している、よく知っている"],["be filled with","(句動)〜でいっぱいである"],["be known as","(句動)〜として知られている"],["be known for","(句動)〜で知られている"],["be likely to","(句動)〜しそうである、〜する可能性が高い"],["be pleased with","(句動)〜に満足している、喜んでいる"],["be willing to","(句動)進んで〜する、〜する用意がある"],["before long","(フレーズ)間もなく、やがて"],["believe in","(句動)〜の存在を信じる、〜を信頼する"],["bet","(vt.)賭ける、きっと〜だと思う、(vi.)賭ける、(名)賭け"],["beverage","(名)飲み物"],["bite","(vt.)かむ、かみつく、(vi.)かみつく、(名)かむこと、一口"],["bitter","(形)苦い、つらい、激しい"],["blow","(vi.)吹く、(vt.)吹く、吹き飛ばす、(名)打撃、一吹き"],["bravely","(副)勇敢に"],["break into","(句動)押し入る、侵入する、割り込む"],["brick","(名)れんが"],["bring up","(句動)育てる、話題に出す、吐く"],["broad","(形)広い、幅広い、大まかな"],["by the end of","(前置詞句)〜の終わりまでに"],["call it a day","(フレーズ)今日はこれで終わりにする"],["calm down","(句動)落ち着く、落ち着かせる"],["candidate","(名)候補者、受験者"],["carbon dioxide","(名句)二酸化炭素"],["chase","(vt.)追いかける、追跡する、(名)追跡"],["check for","(句動)〜がないか調べる、確認する"],["chemistry","(名)化学"],["claim to do","(フレーズ)〜すると主張する"],["classical","(形)古典的な、クラシックの"],["clothing","(名)衣類、衣服"],["colleague","(名)同僚"],["come into being","(フレーズ)生まれる、成立する"],["comfort","(名)快適さ、慰め、(vt.)慰める"],["committee","(名)委員会"],["compare","(vt.)比べる、比較する、(vi.)匹敵する"],["comparison","(名)比較、対照"],["compete","(vi.)競争する、競う"],["concentrate on","(句動)～に集中する"],["confidence","(名)自信；信頼"],["confuse","(vt.)混乱させる；混同する"],["confusion","(名)混乱；混同"],["cop","(名)警察官"],["corridor","(名)廊下；通路"],["county","(名)郡"],["court","(名)裁判所；法廷；コート；宮廷"],["crown","(名)王冠；王位"],["cruel","(形)残酷な；むごい"],["cut down","(句動)切り倒す；減らす"],["cut down on","(句動)～を減らす"],["dare","(vi.)あえてする、(vt.)挑戦する"],["depending","(フレーズ)～次第で；～によって"],["detailed","(形)詳細な"],["disaster","(名)災害；大惨事"],["distant","(形)遠い；よそよそしい"],["divorce","(名)離婚、(vi.)離婚する、(vt.)～と離婚する"],["dizzy","(形)めまいがする"],["doubt","(名)疑い、(vt.)疑う"],["drop by","(句動)立ち寄る"],["drop off","(句動)眠り込む；減る；降ろす"],["dull","(形)退屈な；鈍い；曇った"],["eager","(形)熱心な；切望する"],["election","(名)選挙"],["emotional","(形)感情的な；感動的な"],["emperor","(名)皇帝；天皇"],["empire","(名)帝国"],["employer","(名)雇用主"],["end up","(句動)結局～になる"],["even if","(接続句)たとえ～でも"],["even though","(接続句)～にもかかわらず"],["evil","(形)邪悪な、(名)悪"],["exception","(名)例外"],["failure","(名)失敗；故障"],["fair","(形)公正な；かなりの、(名)見本市；遊園地"],["fame","(名)名声"],["far off","(フレーズ)遠く離れた；遠い将来の"],["fare","(名)運賃"],["favor","(名)親切な行為；好意、(vt.)好む；賛成する"],["fellow","(名)仲間、(形)仲間の"],["firm","(名)会社、(形)堅い；しっかりした"],["five senses","(名句)五感"],["flood","(名)洪水、(vt.)水浸しにする、(vi.)あふれる"],["folk","(名)人々、(形)民俗の"],["for some time","(前句)しばらくの間"],["for the time being","(前句)当分の間"],["former","(形)以前の；前者の"],["fossil fuel","(名句)化石燃料"],["founder","(名)創設者"],["frighten","(vt.)怖がらせる、おびえさせる"],["frightened","(形)怖がって、おびえた"],["from time to time","(句)時々"],["fur","(名)毛皮、動物の毛"],["gay","(形)同性愛の、ゲイの、(名)同性愛者"],["generous","(形)寛大な、気前のよい"],["get along","(句動)うまくやっていく、仲良くする"],["get along with","(句動)〜と仲良くやる"],["greet","(vt.)挨拶する、出迎える"],["hand in","(句動)〜を提出する"],["hang","(vt.)かける、つるす、(vi.)ぶら下がる"],["hang up","(句動)電話を切る、つるす"],["harbor","(名)港、(vt.)かくまう、抱く"],["harvest","(名)収穫、収穫物、(vt.)収穫する、(vi.)収穫する"],["have an effect on","(句)〜に影響を与える"],["have effects on","(句)〜に影響を与える"],["headline","(名)見出し"],["health insurance","(名)健康保険"],["hear from","(句動)〜から便りがある、連絡を受ける"],["heart rate","(名)心拍数"],["hell","(名)地獄"],["hunger","(名)空腹、飢え、渇望"],["imagination","(名)想像力、想像"],["immediate","(形)即座の、すぐの、直接の"],["immigrant","(名)移民、(形)移住してきた"],["in a row","(句)連続して、並んで"],["in addition","(句)その上、加えて"],["in common","(句)共通して、共通の"],["in contrast","(句)対照的に、それに対して"],["in demand","(句)需要があって、人気があって"],["in effect","(句)事実上、効力を持って"],["in exchange","(句)交換に、代わりに"],["in fashion","(句)流行して"],["in general","(句)一般的に、概して"],["in practice","(句)実際には、実践では"],["in reality","(句)実際は、現実には"],["in response","(句)反応して、応答として"],["in shape","(句)体調がよい、健康で、形が整って"],["in some way","(句)何らかの形で"],["in the long run","(句)長い目で見れば、結局"],["in the meantime","(句)その間に、一方で"],["in time","(句)間に合って、やがて"],["in tough","(句)困難な状況で"],["in trouble","(句)困って、問題を抱えて"],["instant","(形)即座の、インスタントの、(名)瞬間"],["intend to","(句)〜するつもりである"],["interrupt","(vt.)中断する、遮る、(vi.)割り込む"],["it is common to hear","(句)〜と聞くのはよくあることだ"],["keep up with","(句動)〜に遅れずついていく、追いつく"],["kindergarten","(名)幼稚園"],["lab","(名)実験室、研究室"],["lap","(名)ひざ、一周、(vt.)なめる、追い越す、包む"],["large amount of","(句)大量の〜、多量の〜"],["laugh at","(句動)〜を笑う、あざ笑う"],["legend","(名)伝説、凡例"],["leisure","(名)余暇、暇、(形)余暇の"],["load","(vt.)積む、装填する、(vi.)積み込む、(名)荷物、負荷"],["lord","(名)主、君主、貴族、神"],["mad","(形)怒った、気が狂った、夢中の"],["make a difference","(句)違いを生む、影響を与える、役に立つ"],["make fun of","(句)〜をからかう、笑いものにする"],["male","(形)男性の、雄の、(名)男性、雄"],["medium","(形)中くらいの、中程度の、(名)媒体、手段、媒質"],["memory loss","(名)記憶喪失、物忘れ"],["Mexican","(形)メキシコの、メキシコ人の、(名)メキシコ人"],["minister","(名)大臣、牧師、公使、(vi.)仕える、世話をする"],["more and more","(句)ますます、だんだん多く"],["neat","(形)きちんとした、整った、素敵な（米）"],["no longer","(句)もはや〜ない"],["not always","(句)必ずしもいつも〜とは限らない"],["not only A but also B","(接続)AだけでなくBも"],["obey","(vt.)〜に従う、(vi.)従う"],["occupation","(名)職業；占領；占有"],["odd","(形)奇妙な；奇数の；半端な"],["on average","(前置句)平均して"],["on duty","(前置句)勤務中で；当番で"],["on purpose","(前置句)わざと；故意に"],["on schedule","(前置句)予定どおりに"],["on the other hand","(副句)一方で；他方では"],["on the run","(副句)逃亡中で；忙しく動き回って"],["operate","(vt.)操作する；運営する、(vi.)作動する；手術する"],["operator","(名)操作者；交換手；事業者"],["out of breath","(形句)息を切らして"],["out of stock","(形句)在庫切れで；品切れで"],["out of use","(形句)使われなくなって；使用禁止で"],["painful","(形)痛い；つらい"],["particularly","(副)特に；とりわけ"],["partly","(副)部分的に；一部は"],["passage","(名)一節；通路；通行"],["peaceful","(形)平和な；穏やかな"],["peacefully","(副)平和に；穏やかに"],["pension","(名)年金"],["percentage","(名)割合；パーセント"],["personality","(名)性格；個性；著名人"],["personally","(副)個人的に；自ら"],["plain","(形)明らかな；質素な；無地の、(名)平原"],["play a role in","(句)〜において役割を果たす"],["plot","(名)筋書き；陰謀；区画、(vt.)たくらむ；描く、(vi.)たくらむ"],["poet","(名)詩人"],["portrait","(名)肖像画；人物写真"],["possibility","(名)可能性"],["preparation","(名)準備；用意"],["prescription","(名)処方箋；処方"],["prevent A from B","(句)AがBするのを防ぐ"],["primary","(形)主要な；初等の"],["prisoner","(名)囚人；捕虜"],["profession","(名)職業；専門職"],["proper","(形)適切な；正式な；本来の"],["proposed","(形)提案された"],["protein","(名)タンパク質"],["provide A with B","(句)AにBを供給する"],["provided that","(接続)〜という条件で；もし〜なら"],["punish","(vt.)罰する"],["quarter","(名)4分の1；四半期；地区"],["rather than","(句)〜よりもむしろ"],["react to","(句動)〜に反応する"],["reasonable","(形)合理的な；手頃な；理にかなった"],["relation","(名)関係；関連；親戚"],["remaining","(形)残りの"],["remind of","(句動)思い出させる（remind A of B）"],["represent","(vt.)表す；代表する"],["responsible","(形)責任がある；担当の"],["revise","(vt.)改訂する；見直す、(vi.)復習する"],["rude","(形)失礼な；粗野な"],["rug","(名)敷物；ラグ"],["run away","(句動)逃げる；走り去る"],["salty","(形)塩辛い；塩分の多い"],["scholarship","(名)奨学金；学問"],["scientific","(形)科学的な"],["seldom","(副)めったに〜ない"],["servant","(名)使用人；公務員"],["shame","(名)恥；残念なこと、(vt.)恥をかかせる"],["shortly","(副)まもなく；手短に"],["show up","(句動)現れる；姿を見せる"],["silly","(形)ばかな；くだらない"],["smart","(形)賢い；しゃれた、(vi.)ひりひり痛む、(名)鋭い痛み"],["solid","(形)固体の；堅固な；確かな、(名)固体"],["somehow","(副)何とかして；どういうわけか"],["speaking of","(フレーズ)～といえば"],["stand out","(句動)目立つ；際立つ"],["state","(名)状態；国家；州、(vt.)述べる；明言する"],["subject","(名)科目；主題；主語；被験者、(形)～を受けやすい；支配下の、(vt.)さらす；服従させる"],["succeed","(vi.)成功する、(vt.)後を継ぐ；継承する"],["suggestion","(名)提案；示唆；ほのめかし"],["suit","(名)スーツ；訴訟、(vt.)似合う；適している、(vi.)適している"],["sum","(名)合計；金額、(vt.)合計する；要約する、(vi.)合計になる"],["supervisor","(名)監督者；上司"],["supporter","(名)支持者；サポーター"],["take A for granted","(フレーズ)Aを当然のことと思う"],["tame","(形)飼いならされた；おとなしい、(vt.)飼いならす；制御する"],["tear","(名)涙；裂け目、(vt.)裂く；引き裂く、(vi.)裂ける"],["telescope","(名)望遠鏡、(vt.)圧縮する、(vi.)入り子になる"],["terminal","(名)ターミナル；終点；端子、(形)末期の；終端の"],["though","(接)～だけれども、(副)でも；けれども"],["tip","(名)先端；助言；チップ、(vt.)傾ける；チップを渡す、(vi.)傾く"],["to start with","(フレーズ)まず第一に；そもそも"],["totally","(副)完全に；まったく"],["tradition","(名)伝統；慣習"],["truth","(名)真実；事実"],["try out","(句動)試してみる"],["turn A into B","(句動)AをBに変える"],["turn into","(句動)～に変わる；～に変える"],["typically","(副)通常は；典型的に"],["under way","(フレーズ)進行中で；始まって"],["union","(名)組合；連合；結合"],["universe","(名)宇宙；全世界"],["unless","(接)～でない限り"],["unlikely","(形)ありそうもない、(副)たぶん～ない"],["unpleasant","(形)不快な；嫌な"],["victim","(名)犠牲者；被害者"],["viewer","(名)視聴者；見る人"],["virus","(名)ウイルス"],["visible","(形)目に見える；明らかな"],["vote","(名)投票；票、(vi.)投票する、(vt.)投票で決める"],["voter","(名)有権者；投票者"],["watch out","(句動)気をつける；注意する"],["weigh","(vt.)重さを量る；検討する、(vi.)重さがある"],["well-known","(形)よく知られた；有名な"],["what is called","(フレーズ)いわゆる"],["What is more","(フレーズ)さらに；その上"],["what is worse","(フレーズ)さらに悪いことに"],["whatever","(代)何でも；何が～しても、(形)どんな～でも"],["whenever","(接)～するときはいつでも、(副)いったいいつ"],["wherever","(接)どこへ～しても；どこにいても、(副)いったいどこに"],["whether","(接)～かどうか"],["with luck","(フレーズ)運がよければ"],["after dark","(熟)日没後に、暗くなってから"],["agree on","(句動)〜について合意する／〜に同意する"],["ahead of schedule","(熟)予定より早く"],["amusement park","(名句)遊園地"],["as scheduled","(熟)予定どおりに"],["as soon as","(接句)〜するとすぐに"],["as soon as possible","(熟)できるだけ早く"],["ask around","(句動)（周りの人に）聞いて回る"],["ask for","(句動)〜を求める／〜を頼む"],["at first","(熟)最初は、初めのうちは"],["at least","(熟)少なくとも"],["at the moment","(熟)今のところ、現在"],["at the same time","(熟)同時に；それと同時に"],["attend to","(句動)〜に対処する／〜の世話をする"],["be busy with","(句動)〜で忙しい"],["be careful of","(句動)〜に気をつける"],["be excited about","(句動)〜にわくわくしている／〜を楽しみにしている"],["be famous for","(句動)〜で有名である"],["be good at","(句動)〜が得意である"],["be interested in","(句動)〜に興味がある"],["be made from","(句動)〜から作られている（原料が変化している）"],["be made of","(句動)〜でできている（原料が見てわかる）"],["be part of","(熟)〜の一部である"],["be popular with","(句動)〜に人気がある"],["be prepared to","(熟)〜する覚悟ができている／〜する用意がある"],["be proud of","(句動)〜を誇りに思う"],["be supposed to","(熟)〜することになっている／〜のはずである"],["be sure to","(熟)必ず〜する"],["be tired of","(句動)〜に飽きている／〜にうんざりしている"],["be worried about","(句動)〜を心配している"],["because of","(前置詞句)〜のために、〜のせいで"],["book an appointment","(熟)予約を入れる"],["bring in","(句動)〜を持ち込む／〜を連れてくる"],["business card","(名句)名刺"],["business class","(名句)ビジネスクラス"],["by mistake","(熟)間違えて、誤って"],["can't wait","(熟)〜が待ちきれない"],["check in","(句動)チェックインする／宿泊手続きをする"],["check out","(句動)〜を確かめる／〜を見てみる；借り出す"],["check with","(句動)〜に確認する／〜に相談する"],["clean up","(句動)きれいに掃除する／片づける"],["clear up","(句動)（天気が）晴れる；〜を片づける"],["coffee break","(名句)コーヒー休憩、短い休憩"],["come back","(句動)戻ってくる／帰ってくる"],["come by","(句動)立ち寄る"],["come from","(句動)〜の出身である／〜から来る"],["come over","(句動)（家に）来る、立ち寄る"],["connect to","(句動)〜につなぐ／〜に接続する"],["convenience store","(名句)コンビニエンスストア"],["coral reef","(名句)サンゴ礁"],["could use","(熟)〜があると助かる／〜がほしい"],["count on","(句動)〜を当てにする／〜を頼りにする"],["credit card","(名句)クレジットカード"],["department store","(名句)デパート、百貨店"],["dream of","(句動)〜を夢見る"],["driver's license","(名句)運転免許証"],["dry cleaner","(名句)クリーニング店"],["economy class","(名句)エコノミークラス"],["emergency room","(名句)救急治療室"],["equal rights","(名句)平等な権利"],["exchange student","(名句)交換留学生"],["express train","(名句)急行列車"],["fairy tale","(名句)おとぎ話、童話"],["fall asleep","(熟)眠りに落ちる、寝つく"],["fall down","(句動)倒れる、転ぶ"],["fall off","(句動)〜から落ちる"],["fall out of","(句動)〜から落ちる／〜からこぼれる"],["feel free to","(熟)遠慮なく〜する"],["feel like","(熟)〜したい気がする／〜のように感じる"],["fight for","(句動)〜のために戦う"],["fill up","(句動)〜をいっぱいに満たす"],["fix up","(句動)〜を修理する／〜を直す"],["flea market","(名句)フリーマーケット、蚤の市"],["for free","(熟)無料で、ただで"],["for the first time","(熟)初めて"],["french fries","(名句)フライドポテト"],["from now on","(熟)今後は、これからは"],["get a promotion","(熟)昇進する"],["get back","(句動)戻る／帰る；〜を取り戻す"],["get back to","(句動)〜に折り返し連絡する；〜に戻る"],["get better","(熟)良くなる／回復する；上達する"],["get into","(句動)〜に入る；〜に合格する"],["get off","(句動)（乗り物から）降りる"],["get on","(句動)（乗り物に）乗る"],["get out","(句動)外に出る／出ていく"],["get stuck","(熟)身動きが取れなくなる、はまる；渋滞にはまる"],["gift certificate","(名句)商品券、ギフト券"],["give a hand","(熟)手を貸す、手伝う"],["give advice","(熟)助言する、アドバイスする"],["give back","(句動)〜を返す"],["go on a trip","(熟)旅行に行く"],["go on sale","(熟)発売される；特売になる"],["go on vacation","(熟)休暇で出かける"],["grand piano","(名句)グランドピアノ"],["grow up","(句動)成長する、大人になる"],["guidance counselor","(名句)進路指導の先生、カウンセラー"],["guided tour","(名句)ガイド付きツアー"],["hard drive","(名句)ハードディスク、ハードドライブ"],["have a day off","(熟)休みを取る、休日である"],["have trouble","(熟)〜するのに苦労する／困っている"],["hear back from","(句動)〜から返事をもらう"],["hear of","(句動)〜のことを聞いたことがある"],["help out","(句動)手伝う、助ける"],["in a hurry","(熟)急いでいる"],["in between","(熟)間に、中間に"],["in front of","(前置詞句)〜の前に"],["in order to","(前置詞句)〜するために"],["in person","(熟)直接会って、対面で"],["in return","(熟)お返しに、その代わりに"],["in the distance","(熟)遠くに、はるか向こうに"],["in the end","(熟)結局、最後には"],["influenza shot","(名句)インフルエンザの予防接種"],["insurance card","(名句)保険証"],["Internet connection","(名句)インターネット接続"],["job interview","(名句)就職の面接"],["keep from","(句動)〜が〜するのを防ぐ；〜を避ける"],["lack of sleep","(熟)睡眠不足"],["late fee","(名句)延滞料金、遅延料"],["learn a lesson","(熟)教訓を学ぶ、懲りる"],["leave a message","(熟)伝言を残す、メッセージを残す"],["leave behind","(句動)〜を置き忘れる／〜を残していく"],["line up","(句動)列に並ぶ／整列する"],["log in","(句動)ログインする"],["long time no see","(熟)久しぶり（のあいさつ）"],["lunch break","(名句)昼休み"],["make a presentation","(熟)発表をする、プレゼンをする"],["make a reservation","(熟)予約をする"],["make an appointment","(熟)約束・予約をする"],["make your way to","(熟)〜へ向かう／〜へ進む"],["marine life","(名句)海洋生物、海の生き物"],["membership card","(名句)会員証、メンバーカード"],["Middle East","(名句)中東"],["miss out on","(句動)〜を逃す／〜の機会を失う"],["move back","(句動)戻ってくる、引っ越して戻る"],["move in","(句動)引っ越してくる、入居する"],["move into","(句動)〜に引っ越す／〜に入る"],["not at all","(熟)全く〜ない"],["off campus","(熟)キャンパスの外で、学外で"],["on campus","(熟)キャンパス内で、学内で"],["on paper","(熟)紙で、紙の上で"],["on sale","(熟)特売中で；発売中で"],["on the way home","(熟)帰宅の途中で"],["on the way to","(熟)〜へ行く途中で"],["on time","(熟)時間どおりに、定刻に"],["on top of","(前置詞句)〜の上に；〜に加えて"],["on top of that","(熟)その上、おまけに"],["open an account","(熟)口座を開く"],["out of the way","(熟)邪魔にならないところに；片づいて"],["out of town","(熟)町を離れて、出かけて不在で"],["over the years","(熟)何年もの間に、長年にわたって"],["pay phone","(名句)公衆電話"],["personnel department","(名句)人事部"],["photo opportunity","(名句)写真撮影の機会"],["place importance on","(熟)〜を重視する"],["prepare for","(句動)〜の準備をする"],["public holiday","(名句)祝日、公休日"],["put in","(句動)（注文などを）入れる／出す"],["put out","(句動)（火を）消す"],["put up for sale","(熟)売りに出す"],["rainy season","(名句)梅雨、雨季"],["reach for","(句動)〜に手を伸ばす"],["right away","(熟)すぐに、直ちに"],["road sign","(名句)道路標識"],["round of applause","(名句)大きな拍手"],["run late","(熟)遅れる、遅れている"],["savings plan","(名句)貯蓄プラン、積立プラン"],["sell out","(句動)売り切れる；完売する"],["show around","(句動)〜を案内する"],["sleep tourism","(名句)スリープツーリズム（睡眠を目的とした旅行）"],["slip out","(句動)滑り落ちる、抜け落ちる"],["so far","(熟)これまでのところ、今のところ"],["soft drink","(名句)清涼飲料、ソフトドリンク"],["solar energy","(名句)太陽エネルギー"],["solar panel","(名句)ソーラーパネル、太陽電池パネル"],["solar system","(名句)太陽系"],["spare time","(名句)余暇、暇な時間"],["spread out","(句動)広がる；〜を広げる"],["start over","(句動)最初からやり直す"],["start up","(句動)起動する；〜を始める"],["stay away from","(句動)〜に近づかない／〜を避ける"],["stop by","(句動)立ち寄る"],["study abroad","(熟)留学する、海外で勉強する"],["switch to","(句動)〜に切り替える／〜に乗り換える"],["take a cruise","(熟)クルーズ旅行をする、船旅をする"],["take a look","(熟)〜を見る、〜を確かめる"],["take advantage of","(熟)〜を活用する；〜につけ込む"],["take advice","(熟)助言を受け入れる"],["take around","(句動)〜を案内して回る"],["take away","(句動)〜を取り去る／〜を持ち去る"],["take it easy","(熟)のんびりする、無理をしない"],["take notes","(熟)メモを取る、ノートを取る"],["take out","(句動)〜を外へ連れ出す／食事に連れていく；〜を取り出す"],["take place","(熟)（行事などが）行われる、開催される"],["take time off","(熟)休暇を取る、仕事を休む"],["thank goodness","(熟)よかった、ありがたいことに"],["the rest of","(熟)〜の残り"],["trading company","(名句)商社、貿易会社"],["travel agency","(名句)旅行代理店"],["turn off","(句動)（電気などを）消す、切る"],["turn on","(句動)（電気などを）つける、入れる"],["up to","(熟)〜まで、最大で〜"],["wake-up call","(名句)モーニングコール"],["weather forecast","(名句)天気予報"],["without permission","(熟)許可なく、無断で"],["work on","(句動)〜に取り組む／〜を手がける"],["write down","(句動)〜を書き留める"]]}]};
+
+      var LS_CHECKS = "eiken2-redsheet-v1:checks:";
+      var LS_SHEET = "eiken2-redsheet-v1:sheet";
+      var LS_CAT = "eiken2-redsheet-v1:cat";
+      var LS_BLOCKS = "eiken2-redsheet-v1:blocks";
+      var BLOCK_SIZE = 1000;
+
+      function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+      function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+      var cats = DATA.categories;
+      var checkedSets = cats.map(function (c) {
+        var raw = lsGet(LS_CHECKS + c.key);
+        var set = new Set();
+        if (raw) {
+          try {
+            JSON.parse(raw).forEach(function (i) {
+              if (Number.isInteger(i) && i >= 0 && i < c.items.length) set.add(i);
+            });
+          } catch (e) {}
+        }
+        return set;
+      });
+
+      var catIdx = 0;
+      var savedCat = lsGet(LS_CAT);
+      cats.forEach(function (c, i) { if (c.key === savedCat) catIdx = i; });
+
+      function blockCount(c) { return Math.ceil(c.items.length / BLOCK_SIZE); }
+      var blockByCat = {};
+      (function loadBlocks() {
+        var raw = lsGet(LS_BLOCKS);
+        if (!raw) return;
+        try {
+          var obj = JSON.parse(raw);
+          cats.forEach(function (c) {
+            var b = obj[c.key];
+            if (Number.isInteger(b) && b >= 0 && b < blockCount(c)) blockByCat[c.key] = b;
+          });
+        } catch (e) {}
+      })();
+      function blockIdx() { return blockByCat[cat().key] || 0; }
+      function blockStart() { return blockIdx() * BLOCK_SIZE; }
+      function blockEnd() { return Math.min(blockStart() + BLOCK_SIZE, cat().items.length); }
+      function blockRangeLabel() { return (blockStart() + 1) + "〜" + blockEnd(); }
+      function saveBlocks() { lsSet(LS_BLOCKS, JSON.stringify(blockByCat)); }
+
+      var mode = "all"; // all | checked | unchecked
+      var display = []; // item indices currently shown (snapshot when filtered)
+      var renderedRows = [];
+      var renderToken = 0;
+      var hiddenRows = new Set();
+
+      var sheet = { on: false, top: 220, height: 162 };
+      var sheetTopFrac = 0.36;
+      (function loadSheet() {
+        var raw = lsGet(LS_SHEET);
+        if (!raw) return;
+        try {
+          var s = JSON.parse(raw);
+          if (typeof s.height === "number") sheet.height = Math.min(900, Math.max(64, s.height));
+          if (typeof s.topFrac === "number") sheetTopFrac = Math.min(0.95, Math.max(0, s.topFrac));
+        } catch (e) {}
+      })();
+
+      var tabsEl = document.getElementById("tabs");
+      var blockSelect = document.getElementById("blockSelect");
+      var countsEl = document.getElementById("counts");
+      var statusEl = document.getElementById("status");
+      var keepCheckedBtn = document.getElementById("keepChecked");
+      var keepUncheckedBtn = document.getElementById("keepUnchecked");
+      var showAllBtn = document.getElementById("showAll");
+      var clearArea = document.getElementById("clearArea");
+      var sheetToggle = document.getElementById("sheetToggle");
+      var listWrap = document.getElementById("listWrap");
+      var scroller = document.getElementById("scroller");
+      var content = document.getElementById("content");
+      var sheetEl = document.getElementById("sheet");
+      var handleEl = document.getElementById("handle");
+      var resizeEl = document.getElementById("resize");
+
+      function fmt(n) { return n.toLocaleString("ja-JP"); }
+      function esc(s) {
+        return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+      }
+      function cat() { return cats[catIdx]; }
+      function checks() { return checkedSets[catIdx]; }
+
+      /* ---------- tabs ---------- */
+      cats.forEach(function (c, i) {
+        var b = document.createElement("button");
+        b.className = "tab";
+        b.innerHTML = esc(c.label) + '<span class="n">' + fmt(c.items.length) + "</span>";
+        b.addEventListener("click", function () {
+          if (i === catIdx) return;
+          catIdx = i;
+          lsSet(LS_CAT, c.key);
+          mode = "all";
+          setSheet(false);
+          refreshTabs();
+          refreshBlocks();
+          renderClearArea(false);
+          render();
+        });
+        tabsEl.appendChild(b);
+      });
+      function refreshTabs() {
+        Array.prototype.forEach.call(tabsEl.children, function (b, i) {
+          b.classList.toggle("active", i === catIdx);
+        });
+      }
+
+      /* ---------- block pulldown (1000 per block) ---------- */
+      function refreshBlocks() {
+        var total = cat().items.length;
+        var html = "";
+        for (var b = 0; b < blockCount(cat()); b++) {
+          var from = b * BLOCK_SIZE + 1;
+          var to = Math.min((b + 1) * BLOCK_SIZE, total);
+          html += '<option value="' + b + '">' + from + "〜" + to + "</option>";
+        }
+        blockSelect.innerHTML = html;
+        blockSelect.value = String(blockIdx());
+      }
+      blockSelect.addEventListener("change", function () {
+        blockByCat[cat().key] = Number(blockSelect.value);
+        saveBlocks();
+        mode = "all";
+        setSheet(false);
+        renderClearArea(false);
+        render();
+      });
+
+      /* ---------- counts / buttons ---------- */
+      function blockCheckedCount() {
+        var n = 0;
+        for (var i = blockStart(); i < blockEnd(); i++) {
+          if (checks().has(i)) n++;
+        }
+        return n;
+      }
+      function refreshCounts() {
+        var total = blockEnd() - blockStart();
+        var nChecked = blockCheckedCount();
+        var nUnchecked = total - nChecked;
+        countsEl.innerHTML =
+          "表示中 <b>" + fmt(display.length) + "</b> 件　" +
+          "チェック済み <b>" + fmt(nChecked) + "</b> 件　" +
+          "未チェック <b>" + fmt(nUnchecked) + "</b> 件";
+        keepCheckedBtn.disabled = nChecked === 0;
+        keepUncheckedBtn.disabled = nUnchecked === 0;
+        showAllBtn.disabled = mode === "all";
+        var clearBtn = document.getElementById("clearChecks");
+        if (clearBtn) clearBtn.disabled = nChecked === 0;
+        if (mode === "checked") {
+          statusEl.innerHTML = "<b>チェックしたものだけ</b>表示中";
+        } else if (mode === "unchecked") {
+          statusEl.innerHTML = "<b>チェックしていないものだけ</b>表示中";
+        } else {
+          statusEl.textContent = "";
+        }
+      }
+
+      var saveTimer = null;
+      function saveChecks() {
+        var key = LS_CHECKS + cat().key;
+        var arr = Array.from(checks());
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(function () { lsSet(key, JSON.stringify(arr)); }, 150);
+      }
+
+      /* ---------- rendering (chunked, whole list) ---------- */
+      function computeDisplay() {
+        display = [];
+        if (mode === "all") {
+          for (var i = blockStart(); i < blockEnd(); i++) display.push(i);
+        } else {
+          var want = mode === "checked";
+          for (var j = blockStart(); j < blockEnd(); j++) {
+            if (checks().has(j) === want) display.push(j);
+          }
+        }
+      }
+
+      function rowHtml(itemIdx) {
+        var it = cat().items[itemIdx];
+        var on = checks().has(itemIdx);
+        return '<label class="row' + (on ? " checked" : "") + '">' +
+          '<span class="no">' + fmt(itemIdx + 1) + "</span>" +
+          '<input type="checkbox" data-i="' + itemIdx + '"' + (on ? " checked" : "") +
+          ' aria-label="' + esc(it[0]) + '">' +
+          '<span class="en">' + esc(it[0]) + "</span>" +
+          '<span class="ja">' + esc(it[1]) + "</span></label>";
+      }
+
+      function render() {
+        computeDisplay();
+        var token = ++renderToken;
+        hiddenRows.clear();
+        renderedRows = [];
+        content.innerHTML = "";
+        scroller.scrollTop = 0;
+        refreshCounts();
+        if (display.length === 0) {
+          content.innerHTML = '<div class="empty">表示するものがありません。<br>「全部戻す」で一覧に戻れます。</div>';
+          return;
+        }
+        var pos = 0;
+        var CHUNK = 500;
+        function step() {
+          if (token !== renderToken) return;
+          var end = Math.min(display.length, pos + CHUNK);
+          var html = "";
+          for (var k = pos; k < end; k++) html += rowHtml(display[k]);
+          var before = content.children.length;
+          content.insertAdjacentHTML("beforeend", html);
+          for (var m = before; m < content.children.length; m++) {
+            renderedRows.push(content.children[m]);
+          }
+          pos = end;
+          updateHidden();
+          if (pos < display.length) {
+            if (window.requestIdleCallback) requestIdleCallback(step, { timeout: 120 });
+            else setTimeout(step, 0);
+          }
+        }
+        step();
+      }
+
+      /* ---------- checkbox handling ---------- */
+      content.addEventListener("change", function (e) {
+        var t = e.target;
+        if (!t.matches('input[type="checkbox"]')) return;
+        var i = Number(t.getAttribute("data-i"));
+        if (t.checked) checks().add(i); else checks().delete(i);
+        var row = t.closest(".row");
+        if (row) row.classList.toggle("checked", t.checked);
+        saveChecks();
+        refreshCounts();
+      });
+      // While the sheet is on (studying), row clicks must not toggle checks;
+      // only the checkbox itself works.
+      content.addEventListener("click", function (e) {
+        if (sheet.on && !e.target.matches('input[type="checkbox"]')) {
+          e.preventDefault();
+        }
+      });
+
+      /* ---------- filter buttons ---------- */
+      keepCheckedBtn.addEventListener("click", function () {
+        mode = "checked";
+        render();
+        setSheet(true);
+      });
+      keepUncheckedBtn.addEventListener("click", function () {
+        mode = "unchecked";
+        render();
+        setSheet(true);
+      });
+      showAllBtn.addEventListener("click", function () {
+        mode = "all";
+        render();
+        setSheet(false);
+      });
+
+      /* ---------- clear checks (inline confirm) ---------- */
+      function renderClearArea(confirming) {
+        if (!confirming) {
+          clearArea.innerHTML = '<button class="act plain" id="clearChecks">この範囲のチェックを全部外す</button>';
+          document.getElementById("clearChecks").addEventListener("click", function () {
+            if (blockCheckedCount() === 0) return;
+            renderClearArea(true);
+          });
+        } else {
+          clearArea.innerHTML =
+            '<span class="status">「' + esc(cat().label) + " " + blockRangeLabel() +
+            '」のチェック ' + fmt(blockCheckedCount()) +
+            ' 件を全部外しますか？</span> ' +
+            '<button class="act danger" id="clearYes">はい、外す</button> ' +
+            '<button class="act plain" id="clearNo">やめる</button>';
+          document.getElementById("clearYes").addEventListener("click", function () {
+            for (var i = blockStart(); i < blockEnd(); i++) checks().delete(i);
+            saveChecks();
+            renderClearArea(false);
+            render();
+          });
+          document.getElementById("clearNo").addEventListener("click", function () {
+            renderClearArea(false);
+          });
+        }
+      }
+      renderClearArea(false);
+
+      /* ---------- red sheet ---------- */
+      function wrapH() { return listWrap.clientHeight; }
+      function clampSheet() {
+        var h = wrapH();
+        sheet.height = Math.max(64, Math.min(sheet.height, Math.max(64, h * 0.85)));
+        sheet.top = Math.max(0, Math.min(sheet.top, Math.max(0, h - sheet.height)));
+      }
+      function applySheet() {
+        clampSheet();
+        sheetEl.style.top = sheet.top + "px";
+        sheetEl.style.height = sheet.height + "px";
+        sheetEl.classList.toggle("on", sheet.on);
+        sheetToggle.textContent = sheet.on ? "赤シート ON" : "赤シート OFF";
+        sheetToggle.classList.toggle("on", sheet.on);
+        sheetToggle.setAttribute("aria-pressed", sheet.on ? "true" : "false");
+        updateHidden();
+      }
+      function setSheet(on) {
+        sheet.on = on;
+        applySheet();
+      }
+      function saveSheet() {
+        var h = wrapH();
+        lsSet(LS_SHEET, JSON.stringify({
+          height: Math.round(sheet.height),
+          topFrac: h > 0 ? sheet.top / h : sheetTopFrac
+        }));
+      }
+      sheetToggle.addEventListener("click", function () { setSheet(!sheet.on); });
+
+      var hideQueued = false;
+      function queueUpdateHidden() {
+        if (hideQueued) return;
+        hideQueued = true;
+        requestAnimationFrame(function () {
+          hideQueued = false;
+          updateHidden();
+        });
+      }
+      function updateHidden() {
+        if (!sheet.on) {
+          if (hiddenRows.size) {
+            hiddenRows.forEach(function (r) { r.classList.remove("hide-ja"); });
+            hiddenRows.clear();
+          }
+          return;
+        }
+        var bandTop = scroller.scrollTop + sheet.top;
+        var bandBottom = bandTop + sheet.height;
+        var rows = renderedRows;
+        // binary search: first row whose bottom edge is below bandTop
+        var lo = 0, hi = rows.length;
+        while (lo < hi) {
+          var mid = (lo + hi) >> 1;
+          var r = rows[mid];
+          if (r.offsetTop + r.offsetHeight <= bandTop) lo = mid + 1;
+          else hi = mid;
+        }
+        var next = new Set();
+        for (var i = lo; i < rows.length; i++) {
+          var row = rows[i];
+          if (row.offsetTop >= bandBottom) break;
+          next.add(row);
+        }
+        hiddenRows.forEach(function (r) {
+          if (!next.has(r)) r.classList.remove("hide-ja");
+        });
+        next.forEach(function (r) {
+          if (!hiddenRows.has(r)) r.classList.add("hide-ja");
+        });
+        hiddenRows = next;
+      }
+      scroller.addEventListener("scroll", queueUpdateHidden, { passive: true });
+
+      /* drag to move (handle only) */
+      var drag = null;
+      handleEl.addEventListener("pointerdown", function (e) {
+        e.preventDefault();
+        handleEl.setPointerCapture(e.pointerId);
+        drag = { kind: "move", startY: e.clientY, startTop: sheet.top };
+      });
+      handleEl.addEventListener("pointermove", function (e) {
+        if (!drag || drag.kind !== "move") return;
+        sheet.top = drag.startTop + (e.clientY - drag.startY);
+        applySheet();
+      });
+      function endDrag() {
+        if (!drag) return;
+        drag = null;
+        saveSheet();
+      }
+      handleEl.addEventListener("pointerup", endDrag);
+      handleEl.addEventListener("pointercancel", endDrag);
+      handleEl.addEventListener("keydown", function (e) {
+        var step = e.shiftKey ? 48 : 12;
+        if (e.key === "ArrowUp") { sheet.top -= step; }
+        else if (e.key === "ArrowDown") { sheet.top += step; }
+        else return;
+        e.preventDefault();
+        if (!sheet.on) setSheet(true); else applySheet();
+        saveSheet();
+      });
+
+      /* drag bottom edge to resize */
+      resizeEl.addEventListener("pointerdown", function (e) {
+        e.preventDefault();
+        resizeEl.setPointerCapture(e.pointerId);
+        drag = { kind: "resize", startY: e.clientY, startH: sheet.height };
+      });
+      resizeEl.addEventListener("pointermove", function (e) {
+        if (!drag || drag.kind !== "resize") return;
+        sheet.height = drag.startH + (e.clientY - drag.startY);
+        applySheet();
+      });
+      resizeEl.addEventListener("pointerup", endDrag);
+      resizeEl.addEventListener("pointercancel", endDrag);
+
+      window.addEventListener("resize", function () { applySheet(); });
+
+      /* ---------- init ---------- */
+      refreshTabs();
+      refreshBlocks();
+      sheet.top = Math.round(wrapH() * sheetTopFrac);
+      render();
+      applySheet();
+    </script>
+  <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('sw.js').catch(function () {});
+        });
+      }
+    </script>
+  </body>
+</html>
